@@ -176,4 +176,15 @@ final class ModelServiceUnitFilterListTest extends CIUnitTestCase
     {
         $this->assertSame(2, $this->model()->ProsesServiceAktifTotal([1, 2]));
     }
+
+    public function testRiwayatMenyertakanStatusProsesDanUrutKolomBaru(): void
+    {
+        $hasil = $this->model()->getRiwayatServiceServerSide(0, 50, '', 0, 'desc', '', '', []);
+
+        $this->assertNotEmpty($hasil['data']);
+        $this->assertArrayHasKey('status_proses', (array) $hasil['data'][0]);
+
+        $ids = array_map(static fn ($row) => (int) $row->idservice, $hasil['data']);
+        $this->assertSame([4, 3, 2, 1], $ids);
+    }
 }

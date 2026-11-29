@@ -1,4 +1,4 @@
-<?= view('riwayat/_proses_service_theme') ?>
+<?= view('riwayat/_service_theme') ?>
 <?php
 $showUnitFilter = !empty($can_filter_units) || (!empty($is_ho) && $is_ho);
 $unitLabel = $showUnitFilter ? 'Semua unit' : (session('NAMA_UNIT') ?: 'Unit Anda');

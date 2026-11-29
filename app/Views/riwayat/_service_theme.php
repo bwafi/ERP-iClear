@@ -1,7 +1,8 @@
 <?php
 
 /**
- * Tema halaman Proses Service (/proses_service).
+ * Tema bersama halaman Proses Service (/proses_service) dan
+ * Riwayat Service (/riwayat_service).
  *
  * Semua selector berada di bawah `.ps-page` / `.ps-modal` agar tidak bocor ke
  * modul lain. Modal status dirender di body, jadi token juga dipasang di

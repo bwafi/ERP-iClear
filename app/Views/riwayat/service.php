@@ -1,180 +1,144 @@
-<div class="card shadow-none position-relative overflow-hidden mb-4">
-    <div class="card-body d-flex align-items-center justify-content-between p-4">
-        <h4 class="fw-semibold mb-0">Riwayat Service</h4>
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb mb-0">
-                <li class="breadcrumb-item">
-                    <a class="text-muted text-decoration-none" href="<?= base_url('/') ?>">Riwayat</a>
-                </li>
-                <li class="breadcrumb-item active" aria-current="page">Service</li>
-            </ol>
-        </nav>
-    </div>
-</div>
+<?= view('riwayat/_service_theme') ?>
+<?php
+$showUnitFilter = !empty($can_filter_units) || (!empty($is_ho) && $is_ho);
+$unitLabel = $showUnitFilter ? 'Semua unit' : (session('NAMA_UNIT') ?: 'Unit Anda');
+?>
 
-<div class="card w-100 position-relative overflow-hidden">
-    <div class="card-body">
-        <div class="row g-3 mb-3">
-            <div class="col-lg-2 col-md-6">
-                <label class="form-label fw-semibold mb-2">Tanggal Awal</label>
-                <input type="date" id="startDate" class="form-control">
+<style>
+    .ps-page .rs-note {
+        display: block;
+        max-width: 30ch;
+        overflow: hidden;
+        color: var(--ps-ink);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .ps-page .ps-status.rs-readonly {
+        cursor: default;
+    }
+
+    .ps-page .ps-status.rs-readonly:hover {
+        border-color: transparent;
+        filter: none;
+    }
+
+    @media (max-width: 1199.98px) {
+        .ps-page .rs-note {
+            max-width: none;
+            white-space: normal;
+        }
+    }
+</style>
+
+<div class="ps-page">
+    <header class="ps-head">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="ps-crumb">
+                    <li><a href="<?= base_url('/') ?>">Riwayat</a></li>
+                    <li aria-hidden="true">/</li>
+                    <li aria-current="page">Service</li>
+                </ol>
+            </nav>
+            <h1 class="ps-title">Riwayat Service</h1>
+            <p>Semua service yang pernah masuk. Status proses bisa diperbarui tanpa mengubah status service.</p>
+        </div>
+        <div class="ps-head__meta">
+            <span class="ps-chip ps-chip--accent">
+                <iconify-icon icon="solar:clipboard-list-linear" width="16" height="16"></iconify-icon>
+                <strong id="rsCount">–</strong> service
+            </span>
+            <span class="ps-chip">
+                <iconify-icon icon="<?= $showUnitFilter ? 'solar:map-point-linear' : 'solar:lock-keyhole-minimalistic-linear' ?>" width="16" height="16"></iconify-icon>
+                <span id="rsUnitLabel"><?= esc($unitLabel) ?></span>
+            </span>
+            <span class="ps-chip">
+                <iconify-icon icon="solar:calendar-linear" width="16" height="16"></iconify-icon>
+                <span id="rsPeriodLabel">30 hari terakhir</span>
+            </span>
+        </div>
+    </header>
+
+    <section class="ps-panel" aria-labelledby="rs-panel-title">
+        <div class="ps-panel__head">
+            <div>
+                <h2 id="rs-panel-title">Daftar service</h2>
+                <p>Perbarui status proses, buka detail, atau cetak nota.</p>
             </div>
-            <div class="col-lg-2 col-md-6">
-                <label class="form-label fw-semibold mb-2">Tanggal Akhir</label>
-                <input type="date" id="endDate" class="form-control">
+            <div class="ps-search">
+                <iconify-icon icon="solar:magnifer-linear" width="18" height="18"></iconify-icon>
+                <input type="search" id="searchBox"
+                    placeholder="Cari no service, nama, HP, tipe HP..."
+                    aria-label="Cari service" autocomplete="off">
             </div>
-            <?php $isHO = !empty($is_ho) && $is_ho; ?>
-            <?php $canFilterUnits = !empty($can_filter_units) || $isHO; ?>
-            <div class="col-lg-2 col-md-6">
-                <label class="form-label fw-semibold mb-2">Unit</label>
-                <select id="unitFilter" class="form-select" <?= $canFilterUnits ? '' : 'disabled' ?>>
-                    <option value="">Semua Unit</option>
-                    <?php foreach (($unit ?? []) as $u): ?>
-                        <option value="<?= (int) $u->idunit ?>" <?= (!$canFilterUnits && (int) $u->idunit === (int) ($user_unit ?? 0)) ? 'selected' : '' ?>><?= esc($u->NAMA_UNIT) ?></option>
-                    <?php endforeach; ?>
-                </select>
+        </div>
+
+        <div class="ps-filter">
+            <div class="ps-field">
+                <span class="ps-field__label" id="rsUnitFieldLabel">Unit</span>
+                <?php if ($showUnitFilter): ?>
+                    <select id="unitFilter" class="ps-input" aria-labelledby="rsUnitFieldLabel">
+                        <option value="">Semua unit</option>
+                        <?php foreach (($unit ?? []) as $u): ?>
+                            <option value="<?= (int) $u->idunit ?>"><?= esc($u->NAMA_UNIT) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                <?php else: ?>
+                    <div class="ps-locked" title="Role Anda hanya dapat melihat unit sendiri" aria-label="Unit terkunci: <?= esc($unitLabel) ?>">
+                        <iconify-icon icon="solar:lock-keyhole-minimalistic-linear" width="18" height="18"></iconify-icon>
+                        <span><?= esc($unitLabel) ?></span>
+                    </div>
+                <?php endif; ?>
             </div>
-            <div class="col-lg-3 col-md-6">
-                <label class="form-label fw-semibold mb-2">Search</label>
-                <input type="text" id="searchBox" class="form-control" placeholder="Cari no service, nama, HP...">
+
+            <div class="ps-field">
+                <span class="ps-field__label" id="rsDateFieldLabel">Tanggal service</span>
+                <div class="ps-range">
+                    <input type="date" id="startDate" class="ps-input" aria-label="Tanggal service dari">
+                    <span aria-hidden="true">s.d.</span>
+                    <input type="date" id="endDate" class="ps-input" aria-label="Tanggal service sampai">
+                </div>
             </div>
-            <div class="col-lg-2 col-md-3">
-                <label class="form-label fw-semibold mb-2">Show</label>
-                <select id="pageLength" class="form-select">
+
+            <div class="ps-filter__actions">
+                <label class="visually-hidden" for="pageLength">Jumlah baris</label>
+                <select id="pageLength" class="ps-input ps-pagesize" aria-label="Jumlah baris">
                     <option value="10">10</option>
                     <option value="25">25</option>
                     <option value="50">50</option>
                     <option value="100">100</option>
                 </select>
-            </div>
-            <div class="col-lg-1 col-md-3 d-flex align-items-end">
-                <button type="button"
-                    onclick="resetFilter()"
-                    class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center gap-1">
+                <button type="button" id="resetBtn" class="ps-btn ps-btn--ghost">
                     <iconify-icon icon="solar:refresh-linear" width="18" height="18"></iconify-icon>
-                    <span>Reset</span>
+                    Reset
                 </button>
+                <form action="<?= base_url('riwayat_service/export') ?>" method="post" id="exportForm" class="mb-0">
+                    <input type="hidden" name="tanggal_awal" id="exportStartDate">
+                    <input type="hidden" name="tanggal_akhir" id="exportEndDate">
+                    <button type="submit" class="ps-btn ps-btn--export">
+                        <iconify-icon icon="solar:export-broken" width="18" height="18"></iconify-icon>
+                        Export
+                    </button>
+                </form>
             </div>
         </div>
 
-        <div class="d-flex justify-content-end mb-3">
-            <form action="<?php echo base_url('riwayat_service/export') ?>" method="post" enctype="multipart/form-data" class="mb-0">
-                <input type="hidden" name="tanggal_awal" id="exportStartDate">
-                <input type="hidden" name="tanggal_akhir" id="exportEndDate">
-                <button type="submit" class="btn btn-danger">
-                    <iconify-icon icon="solar:export-broken" width="18" height="18" class="me-1"></iconify-icon>
-                    Export
-                </button>
-            </form>
-        </div>
-
-        <div class="table-responsive">
-            <table class="table border text-nowrap mb-0 align-middle" id="zero_config">
-                <thead class="text-dark fs-4">
-                    <tr>
-                        <th>
-                            <h6 class="fs-4 fw-semibold mb-0">No Service</h6>
-                        </th>
-                        <th>
-                            <h6 class="fs-4 fw-semibold mb-0">Tanggal Service</h6>
-                        </th>
-                        <th>
-                            <h6 class="fs-4 fw-semibold mb-0">Nama Pelanggan</h6>
-                        </th>
-                        <th>
-                            <h6 class="fs-4 fw-semibold mb-0">Tipe HP</h6>
-                        </th>
-                        <th>
-                            <h6 class="fs-4 fw-semibold mb-0">Keterangan</h6>
-                        </th>
-                        <th>
-                            <h6 class="fs-4 fw-semibold mb-0">Nomor Handphone</h6>
-                        </th>
-                        <th>
-                            <h6 class="fs-4 fw-semibold mb-0">Unit</h6>
-                        </th>
-                        <th>
-                            <h6 class="fs-4 fw-semibold mb-0">Status</h6>
-                        </th>
-                        <th>
-                            <h6 class="fs-4 fw-semibold mb-0">Action</h6>
-                        </th>
-                    </tr>
-                </thead>
-                <tbody>
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
-
-<!-- Modal Bisa Diambil -->
-<div class="modal fade" id="bisaDiambilModal" tabindex="-1" aria-labelledby="bisaDiambilModalLabel" aria-hidden="true">
-    <div class="modal-dialog" role="document">
-        <div class="modal-content">
-            <div class="modal-header d-flex align-items-center">
-                <h4 class="modal-title" id="bisaDiambilModalLabel">Konfirmasi Bisa Diambil</h4>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <form action="<?= base_url('service/bisa_diambil') ?>" method="post">
-                <div class="modal-body">
-                    <input type="hidden" name="idservice" id="modal-bisa-diambil-idservice">
-                    <div id="modal-bisa-diambil-alert"></div>
-                    <p>Apakah Anda yakin service ini bisa diambil?</p>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-success" id="modal-bisa-diambil-submit">Konfirmasi</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<!-- Modal Sudah Diambil -->
-<div class="modal fade" id="sudahDiambilModal" tabindex="-1" aria-labelledby="sudahDiambilModalLabel" aria-hidden="true">
-    <div class="modal-dialog" role="document">
-        <div class="modal-content">
-            <div class="modal-header d-flex align-items-center">
-                <h4 class="modal-title" id="sudahDiambilModalLabel">Konfirmasi Sudah Diambil</h4>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <form action="<?= base_url('service/sudah_diambil') ?>" method="post">
-                <div class="modal-body">
-                    <input type="hidden" name="idservice" id="modal-sudah-diambil-idservice">
-                    <div id="modal-sudah-diambil-alert"></div>
-                    <p>Apakah Anda yakin service ini sudah diambil?</p>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-success" id="modal-sudah-diambil-submit">Konfirmasi</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<!-- Modal Dibatalkan -->
-<div class="modal fade" id="DibatalkanModal" tabindex="-1" aria-labelledby="DibatalkanModalLabel" aria-hidden="true">
-    <div class="modal-dialog" role="document">
-        <div class="modal-content">
-            <div class="modal-header d-flex align-items-center">
-                <h4 class="modal-title" id="DibatalkanModalLabel">Konfirmasi Pembatalan</h4>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <form action="<?= base_url('dibatalkan/service') ?>" method="post">
-                <div class="modal-body">
-                    <input type="hidden" name="idservice" id="modal-dibatalkan-idservice">
-                    <div id="modal-dibatalkan-alert"></div>
-                    <p>Apakah Anda yakin ingin membatalkan service ini?</p>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-danger" id="modal-dibatalkan-submit">Konfirmasi</button>
-                </div>
-            </form>
-        </div>
-    </div>
+        <table class="ps-table" id="rsTable">
+            <caption class="visually-hidden">Riwayat service</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Service</th>
+                    <th scope="col">Pelanggan</th>
+                    <th scope="col">Keterangan</th>
+                    <th scope="col">Status proses</th>
+                    <th scope="col">Status service</th>
+                    <th scope="col">Aksi</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </section>
 </div>
 
 <!-- Modal Hapus Service (Admin Root Only) -->
@@ -205,256 +169,399 @@
 </div>
 
 <script>
-    let dataTable;
-    let searchTimeout;
-    const is_admin = <?= $is_admin ? 'true' : 'false' ?>;
+$(function() {
+    const tableElement = document.getElementById('rsTable');
+    const startDateInput = document.getElementById('startDate');
+    const endDateInput = document.getElementById('endDate');
+    const unitFilter = document.getElementById('unitFilter');
+    const searchBox = document.getElementById('searchBox');
+    const pageLength = document.getElementById('pageLength');
+    const countLabel = document.getElementById('rsCount');
+    const unitLabel = document.getElementById('rsUnitLabel');
+    const periodLabel = document.getElementById('rsPeriodLabel');
+    const exportForm = document.getElementById('exportForm');
 
-    window.onload = function() {
-        const startDateInput = document.getElementById('startDate');
-        const endDateInput = document.getElementById('endDate');
-        const searchBox = document.getElementById('searchBox');
-        const pageLength = document.getElementById('pageLength');
-        const unitFilter = document.getElementById('unitFilter');
+    const isAdmin = <?= !empty($is_admin) ? 'true' : 'false' ?>;
+    const csrfName = <?= json_encode(csrf_token()) ?>;
+    const csrfHash = <?= json_encode(csrf_hash()) ?>;
 
+    const ajaxUrl = <?= json_encode(base_url('riwayat_service/ajax'), JSON_UNESCAPED_SLASHES) ?>;
+    const statusUrl = <?= json_encode(base_url('riwayat_service/status_proses'), JSON_UNESCAPED_SLASHES) ?>;
+    const detailUrl = <?= json_encode(base_url('detail/riwayat_service'), JSON_UNESCAPED_SLASHES) ?>;
+    const garansiUrl = <?= json_encode(base_url('service_by_garansi'), JSON_UNESCAPED_SLASHES) ?>;
+    const invoiceUrl = <?= json_encode(base_url('cetak/invoice_service'), JSON_UNESCAPED_SLASHES) ?>;
+
+    const statusProsesMap = {
+        1: { text: 'Belum Dicek', variant: 'idle' },
+        2: { text: 'Sedang Dicek', variant: 'info' },
+        3: { text: 'Sedang Dikerjakan', variant: 'progress' },
+        4: { text: 'Sedang Testing', variant: 'success' },
+        5: { text: 'Menunggu Konfirmasi', variant: 'danger' },
+        6: { text: 'Menunggu Sparepart', variant: 'warn' }
+    };
+    const statusServiceMap = {
+        1: { text: 'Menunggu', variant: 'idle' },
+        2: { text: 'Diproses', variant: 'info' },
+        3: { text: 'Bisa Diambil', variant: 'warn' },
+        4: { text: 'Sudah Diambil', variant: 'success' },
+        90: { text: 'Dibatalkan', variant: 'danger' },
+        91: { text: 'Dibatalkan (Sudah Diambil)', variant: 'danger' }
+    };
+    const statusFallback = { text: 'Status tidak diketahui', variant: 'idle' };
+    const bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const emptyState = '<div class="ps-empty"><span class="ps-empty__icon"><iconify-icon icon="solar:clipboard-list-linear" width="24" height="24"></iconify-icon></span><h3>Belum ada service</h3><p>Tidak ada service pada filter ini. Coba ubah tanggal, unit, atau kata kunci.</p></div>';
+
+    const escapeHtml = (value) => $('<div>').text(value ?? '').html();
+    const escapeAttr = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    }[ch]));
+
+    function formatDate(value) {
+        if (!value) return '-';
+        const parts = String(value).slice(0, 10).split('-');
+        if (parts.length !== 3 || parts[0] === '0000' || parts[1] === '00' || parts[2] === '00') return '-';
+        return `${Number(parts[2])} ${bulan[Number(parts[1]) - 1] || parts[1]} ${parts[0]}`;
+    }
+
+    function formatTime(value) {
+        return String(value || '').slice(11, 16);
+    }
+
+    function isWarranty(row) {
+        return Boolean(row.tanggal_claim_garansi) && row.tanggal_claim_garansi > '1971-01-01';
+    }
+
+    function toDateInputValue(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+
+    function defaultRange() {
         const today = new Date();
-        const thirtyDaysAgo = new Date();
-        thirtyDaysAgo.setDate(today.getDate() - 30);
+        const start = new Date();
+        start.setDate(today.getDate() - 30);
+        return [toDateInputValue(start), toDateInputValue(today)];
+    }
 
-        const toDateInputValue = (date) => {
-            const year = date.getFullYear();
-            const month = String(date.getMonth() + 1).padStart(2, '0');
-            const day = String(date.getDate()).padStart(2, '0');
-            return `${year}-${month}-${day}`;
-        };
+    function syncExport() {
+        document.getElementById('exportStartDate').value = startDateInput.value;
+        document.getElementById('exportEndDate').value = endDateInput.value;
+    }
 
-        startDateInput.value = toDateInputValue(thirtyDaysAgo);
-        endDateInput.value = toDateInputValue(today);
+    function syncMeta() {
+        syncExport();
 
-        if ($.fn.DataTable.isDataTable('#zero_config')) {
-            $('#zero_config').DataTable().destroy();
+        const awal = startDateInput.value ? formatDate(startDateInput.value) : '';
+        const akhir = endDateInput.value ? formatDate(endDateInput.value) : '';
+        periodLabel.textContent = awal && akhir
+            ? `${awal} – ${akhir}`
+            : (awal ? `Sejak ${awal}` : (akhir ? `Sampai ${akhir}` : 'Semua periode'));
+
+        if (unitFilter) {
+            const selected = unitFilter.options[unitFilter.selectedIndex];
+            unitLabel.textContent = unitFilter.value ? selected.textContent : 'Semua unit';
+        }
+    }
+
+    const [defaultStart, defaultEnd] = defaultRange();
+    startDateInput.value = defaultStart;
+    endDateInput.value = defaultEnd;
+
+    let searchTimeout;
+    const table = $(tableElement).DataTable({
+        serverSide: true,
+        processing: true,
+        searching: false,
+        lengthChange: false,
+        pageLength: 10,
+        autoWidth: false,
+        order: [[0, 'desc']],
+        dom: "<'ps-table-scroll'rt><'ps-dt-foot'ip>",
+        language: {
+            processing: '<span class="spinner-border spinner-border-sm text-primary" role="status" aria-hidden="true"></span> Memuat data...',
+            emptyTable: emptyState,
+            zeroRecords: emptyState,
+            info: 'Menampilkan _START_–_END_ dari _TOTAL_ service',
+            infoEmpty: 'Tidak ada service',
+            infoFiltered: '(difilter dari _MAX_ total service)',
+            paginate: {
+                first: 'Pertama',
+                last: 'Terakhir',
+                next: 'Berikutnya',
+                previous: 'Sebelumnya'
+            }
+        },
+        ajax: {
+            url: ajaxUrl,
+            type: 'POST',
+            data: function(d) {
+                d.startDate = startDateInput.value;
+                d.endDate = endDateInput.value;
+                d.unitFilter = unitFilter ? unitFilter.value : '';
+                d.search = { value: searchBox.value };
+            }
+        },
+        drawCallback: function() {
+            const info = this.api().page.info();
+            countLabel.textContent = info.recordsDisplay;
+            syncMeta();
+        },
+        columns: [
+            {
+                data: 'no_service',
+                render: function(data, type, row) {
+                    const masuk = formatDate(row.created_at);
+                    const jam = formatTime(row.created_at);
+                    const unit = row.nama_unit || ('Unit ' + (row.unit_idunit ?? '?'));
+                    return `<span class="ps-code">${escapeHtml(data || '-')}</span>
+                        <span class="ps-sub">Masuk ${masuk}${jam ? ' · ' + jam : ''}</span>
+                        <span class="ps-unit"><iconify-icon icon="solar:map-point-linear" width="12" height="12"></iconify-icon><span>${escapeHtml(unit)}</span></span>`;
+                }
+            },
+            {
+                data: 'nama_pelanggan',
+                render: function(data, type, row) {
+                    const nama = data || '-';
+                    const initial = String(nama).trim().charAt(0).toUpperCase() || '?';
+                    return `<div class="ps-person">
+                        <span class="ps-avatar" aria-hidden="true">${escapeHtml(initial)}</span>
+                        <div class="ps-person__body">
+                            <span class="ps-person__name">${escapeHtml(nama)}</span>
+                            <span class="ps-sub">${escapeHtml(row.no_hp || '-')}</span>
+                            <span class="ps-sub">${escapeHtml(row.tipe_hp || '-')}</span>
+                        </div>
+                    </div>`;
+                }
+            },
+            {
+                data: 'keterangan',
+                render: function(data) {
+                    const text = data || '-';
+                    return `<span class="rs-note" title="${escapeAttr(text)}">${escapeHtml(text)}</span>`;
+                }
+            },
+            {
+                data: 'status_proses',
+                render: function(data, type, row) {
+                    const status = statusProsesMap[Number(data)] || statusFallback;
+                    return `<button type="button" class="ps-status ps-status--${status.variant} js-status-chip"
+                        data-idservice="${Number(row.idservice)}" data-status="${Number(data) || 0}"
+                        title="Ubah status proses" aria-label="Ubah status proses: ${escapeAttr(status.text)}">
+                        <span>${status.text}</span>
+                        <iconify-icon icon="solar:alt-arrow-down-linear" width="14" height="14"></iconify-icon>
+                    </button>`;
+                }
+            },
+            {
+                data: 'status_service',
+                render: function(data) {
+                    const status = statusServiceMap[Number(data)] || statusFallback;
+                    return `<span class="ps-status ps-status--${status.variant} rs-readonly">${status.text}</span>`;
+                }
+            },
+            {
+                data: null,
+                orderable: false,
+                render: function(data, type, row) {
+                    const id = Number(row.idservice);
+                    const warranty = isWarranty(row);
+
+                    let editBtn;
+                    if (warranty) {
+                        editBtn = `<a href="${garansiUrl}/${id}" class="ps-btn ps-btn--sm ps-btn--icon ps-btn--soft" title="Edit service garansi" aria-label="Edit service garansi">
+                            <iconify-icon icon="solar:clapperboard-edit-broken" width="18" height="18"></iconify-icon>
+                        </a>`;
+                    } else if (Number(row.status_service) === 4) {
+                        editBtn = `<button type="button" class="ps-btn ps-btn--sm ps-btn--icon ps-btn--soft" disabled title="Service sudah selesai" aria-label="Edit service terkunci">
+                            <iconify-icon icon="solar:clapperboard-edit-broken" width="18" height="18"></iconify-icon>
+                        </button>`;
+                    } else {
+                        editBtn = `<a href="${detailUrl}/${id}?tab=sparepart" class="ps-btn ps-btn--sm ps-btn--icon ps-btn--soft" title="Edit kerusakan & sparepart" aria-label="Edit kerusakan dan sparepart">
+                            <iconify-icon icon="solar:clapperboard-edit-broken" width="18" height="18"></iconify-icon>
+                        </a>`;
+                    }
+
+                    const invoiceBtn = `<a href="${invoiceUrl}/${id}" target="_blank" rel="noopener noreferrer"
+                        class="ps-btn ps-btn--sm ps-btn--soft js-service-print" data-print-mode="invoice"
+                        title="Cetak nota (A4)" aria-label="Cetak nota">
+                        <iconify-icon icon="solar:document-text-linear" width="16" height="16"></iconify-icon>Nota
+                    </a>`;
+                    const thermalBtn = `<a href="${invoiceUrl}/${id}?mode=thermal" target="_blank" rel="noopener noreferrer"
+                        class="ps-btn ps-btn--sm ps-btn--soft js-service-print" data-print-mode="thermal"
+                        title="Cetak struk thermal" aria-label="Cetak struk thermal">
+                        <iconify-icon icon="solar:printer-minimalistic-broken" width="16" height="16"></iconify-icon>Struk
+                    </a>`;
+
+                    const waBtn = row.no_hp
+                        ? `<button type="button" class="ps-btn ps-btn--sm ps-btn--icon ps-btn--soft btn-wa"
+                            data-nohp="${escapeAttr(row.no_hp)}" data-nama="${escapeAttr(row.nama_pelanggan)}"
+                            title="Hubungi via WhatsApp" aria-label="Hubungi ${escapeAttr(row.nama_pelanggan)} via WhatsApp">
+                            <iconify-icon icon="solar:phone-bold" width="18" height="18"></iconify-icon>
+                        </button>`
+                        : `<button type="button" class="ps-btn ps-btn--sm ps-btn--icon ps-btn--soft" disabled title="Nomor HP tidak tersedia" aria-label="Nomor HP tidak tersedia">
+                            <iconify-icon icon="solar:phone-bold" width="18" height="18"></iconify-icon>
+                        </button>`;
+
+                    const hapusBtn = isAdmin
+                        ? `<button type="button" class="ps-btn ps-btn--sm ps-btn--danger btn-hapus-service" data-idservice="${id}" data-no_service="${escapeAttr(row.no_service)}">
+                            <iconify-icon icon="solar:trash-bin-trash-broken" width="16" height="16"></iconify-icon>Hapus
+                        </button>`
+                        : '';
+
+                    return `<div class="ps-actions">
+                        <div class="ps-actions__row">
+                            ${editBtn}
+                            ${invoiceBtn}
+                            ${thermalBtn}
+                            ${waBtn}
+                        </div>
+                        ${hapusBtn ? `<div class="ps-actions__row">${hapusBtn}</div>` : ''}
+                    </div>`;
+                }
+            }
+        ],
+        columnDefs: [
+            { targets: 0, createdCell: function(td) { td.setAttribute('data-label', 'Service'); } },
+            { targets: 1, createdCell: function(td) { td.setAttribute('data-label', 'Pelanggan'); } },
+            { targets: 2, createdCell: function(td) { td.setAttribute('data-label', 'Keterangan'); } },
+            { targets: 3, createdCell: function(td) { td.setAttribute('data-label', 'Status proses'); } },
+            { targets: 4, createdCell: function(td) { td.setAttribute('data-label', 'Status service'); } },
+            { targets: 5, createdCell: function(td) { td.setAttribute('data-label', 'Aksi'); } },
+            { targets: 5, orderable: false, searchable: false }
+        ]
+    });
+
+    syncMeta();
+
+    searchBox.addEventListener('input', function() {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(function() {
+            table.ajax.reload();
+        }, 400);
+    });
+
+    pageLength.addEventListener('change', function() {
+        table.page.len(Number(this.value)).draw();
+    });
+
+    function reload() {
+        syncMeta();
+        table.ajax.reload();
+    }
+
+    startDateInput.addEventListener('change', reload);
+    endDateInput.addEventListener('change', reload);
+    if (unitFilter) {
+        unitFilter.addEventListener('change', reload);
+    }
+
+    document.getElementById('resetBtn').addEventListener('click', function() {
+        const [start, end] = defaultRange();
+        startDateInput.value = start;
+        endDateInput.value = end;
+        searchBox.value = '';
+        if (unitFilter) unitFilter.value = '';
+        reload();
+    });
+
+    exportForm.addEventListener('submit', syncExport);
+
+    // Cetak invoice/thermal dibuka di tab baru; kunci link yang diklik agar
+    // satu render tabel hanya mengirim satu permintaan cetak per tombol.
+    $(document).on('click', '.js-service-print', function(event) {
+        if (this.dataset.printing === '1') {
+            event.preventDefault();
+            return;
         }
 
-        const statusMap = {
-            1: {
-                text: 'Belum Dicek',
-                class: 'badge bg-info'
-            },
-            2: {
-                text: 'Sedang Dicek',
-                class: 'badge bg-warning'
-            },
-            3: {
-                text: 'Sedang Dikerjakan',
-                class: 'badge bg-primary'
-            },
-            4: {
-                text: 'Selesai',
-                class: 'badge bg-success'
-            },
-            5: {
-                text: 'Dibatalkan',
-                class: 'badge bg-danger'
-            },
-            6: {
-                text: 'Bisa Diambil',
-                class: 'badge bg-success'
-            },
-            7: {
-                text: 'Sudah Diambil',
-                class: 'badge bg-dark'
-            }
-        };
+        this.dataset.printing = '1';
+        this.classList.add('is-loading');
+        this.setAttribute('aria-disabled', 'true');
+        this.setAttribute('aria-busy', 'true');
+        this.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>'
+            + (this.dataset.printMode === 'thermal' ? 'Struk' : 'Nota');
+    });
 
-        dataTable = $('#zero_config').DataTable({
-            serverSide: true,
-            processing: true,
-            scrollY: '50vh',
-            scrollX: true,
-            scrollCollapse: true,
-            searching: false,
-            lengthChange: false,
-            pageLength: 10,
-            language: {
-                processing: '<div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>',
-                emptyTable: 'Tidak ada data',
-                info: 'Menampilkan _START_ sampai _END_ dari _TOTAL_ data',
-                infoEmpty: 'Menampilkan 0 sampai 0 dari 0 data',
-                infoFiltered: '(difilter dari _MAX_ total data)',
-                paginate: {
-                    first: 'Pertama',
-                    last: 'Terakhir',
-                    next: 'Selanjutnya',
-                    previous: 'Sebelumnya'
-                }
-            },
-            ajax: {
-                url: '<?= base_url('riwayat_service/ajax') ?>',
-                type: 'POST',
-                data: function(d) {
-                    d.startDate = startDateInput.value;
-                    d.endDate = endDateInput.value;
-                    d.unitFilter = unitFilter.value;
-                    d.search = {
-                        value: searchBox.value
-                    };
-                }
-            },
-            columns: [{
-                    data: 'no_service'
-                },
-                {
-                    data: 'created_at',
-                    render: function(data) {
-                        if (!data) return '';
-                        const date = new Date(data);
-                        const day = String(date.getDate()).padStart(2, '0');
-                        const month = String(date.getMonth() + 1).padStart(2, '0');
-                        const year = date.getFullYear();
-                        return `${day}-${month}-${year}`;
-                    }
-                },
-                {
-                    data: 'nama_pelanggan'
-                },
-                {
-                    data: 'tipe_hp'
-                },
-                {
-                    data: 'keterangan'
-                },
-                {
-                    data: 'no_hp'
-                },
-                {
-                    data: 'nama_unit',
-                    render: function(data, type, row) {
-                        return data || ('Unit ' + (row.unit_idunit ?? '?'));
-                    }
-                },
-                {
-                    data: 'status_service',
-                    render: function(data) {
-                        const status = statusMap[data] || {
-                            text: 'Tidak diketahui',
-                            class: 'badge bg-secondary'
-                        };
-                        return `<span class="${status.class}">${status.text}</span>`;
-                    }
-                },
-                {
-                    data: null,
-                    orderable: false,
-                    render: function(data, type, row) {
-                        let buttons = '';
+    $(document).on('click', '.btn-wa', function() {
+        if (!this.dataset.nohp) return;
 
-                        // Tombol Edit
-                        if (row.tanggal_claim_garansi && row.tanggal_claim_garansi > '1971-01-01') {
-                            buttons += `<a href="<?= base_url('service_by_garansi/') ?>${row.idservice}" class="me-1"><button type="button" class="btn btn-sm btn-warning"><iconify-icon icon="solar:clapperboard-edit-broken" width="20" height="20"></iconify-icon></button></a>`;
-                        } else if (row.status_service == 4) {
-                            buttons += '<button type="button" class="btn btn-sm btn-warning me-1" disabled><iconify-icon icon="solar:clapperboard-edit-broken" width="20" height="20"></iconify-icon></button>';
-                        } else {
-                            buttons += `<a href="<?= base_url('detail/riwayat_service/') ?>${row.idservice}?tab=sparepart" class="me-1"><button type="button" class="btn btn-sm btn-warning"><iconify-icon icon="solar:clapperboard-edit-broken" width="20" height="20"></iconify-icon></button></a>`;
-                        }
+        let nomor = this.dataset.nohp.trim();
+        const nama = (this.dataset.nama ?? '').trim();
 
-                        // Tombol Cetak
-                        buttons += `<a href="<?= base_url('cetak/invoice_service/') ?>${row.idservice}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-danger me-1 js-service-print" data-print-mode="invoice"><iconify-icon icon="solar:folder-favourite-bookmark-broken" width="20" height="20"></iconify-icon> Cetak</a>`;
-                        buttons += `<a href="<?= base_url('cetak/invoice_service/') ?>${row.idservice}?mode=thermal" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-danger me-1 js-service-print" data-print-mode="thermal"><iconify-icon icon="solar:folder-favourite-bookmark-broken" width="20" height="20"></iconify-icon> Thermal</a>`;
+        if (nomor.startsWith('0')) {
+            nomor = '62' + nomor.substring(1);
+        } else if (nomor.startsWith('+62')) {
+            nomor = nomor.substring(1);
+        }
 
-                        // Tombol Hapus (Admin Root Only)
-                        if (is_admin) {
-                            buttons += `<button type="button" class="btn btn-sm btn-dark btn-hapus-service" data-idservice="${row.idservice}" data-no_service="${row.no_service}"><iconify-icon icon="solar:trash-bin-trash-broken" width="20" height="20"></iconify-icon> Hapus</button>`;
-                        }
+        const waUrl = 'https://wa.me/' + nomor + '?text=' + encodeURIComponent('Halo, Kami dari welldone group ingin melakukan konfirmasi untuk service handphone atas nama ' + nama);
+        window.open(waUrl, '_blank');
+    });
 
-                        return buttons;
-                    }
-                }
-            ],
-            order: [
-                [1, 'desc']
-            ]
+    $(document).on('click', '.btn-hapus-service', function() {
+        $('#modal-hapus-service-idservice').val(this.dataset.idservice);
+        $('#modal-hapus-service-no').text(this.dataset.no_service);
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('hapusServiceModal')).show();
+    });
+
+    $(document).on('click', '.js-status-chip', function() {
+        const idservice = Number(this.dataset.idservice);
+        const currentStatus = Number(this.dataset.status);
+        const modalId = 'statusModal-' + idservice;
+
+        document.getElementById(modalId)?.remove();
+
+        const modalHtml = `
+            <div class="modal fade ps-modal" id="${modalId}" tabindex="-1" aria-labelledby="${modalId}Label" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <div class="ps-modal__title">
+                                <span class="ps-modal__icon">
+                                    <iconify-icon icon="solar:refresh-circle-linear" width="22" height="22"></iconify-icon>
+                                </span>
+                                <div>
+                                    <h5 class="modal-title" id="${modalId}Label">Ubah Status Proses</h5>
+                                    <p>Pilih tahap pengerjaan service saat ini. Status service tidak berubah.</p>
+                                </div>
+                            </div>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                        </div>
+                        <form action="${statusUrl}" method="post">
+                            <div class="modal-body">
+                                <input type="hidden" name="idservice" value="${idservice}">
+                                <input type="hidden" name="${csrfName}" value="${csrfHash}">
+                                <div class="ps-choice-grid" role="radiogroup" aria-label="Status proses">
+                                    ${Object.entries(statusProsesMap).map(([value, info]) => `
+                                        <label class="ps-choice">
+                                            <input type="radio" name="status_proses" value="${value}" ${Number(value) === currentStatus ? 'checked' : ''}>
+                                            <span class="ps-choice__dot" style="color: var(--ps-${info.variant === 'idle' ? 'muted' : (info.variant === 'progress' ? 'accent-ink' : info.variant)})"></span>
+                                            <span>${info.text}</span>
+                                        </label>
+                                    `).join('')}
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="ps-btn ps-btn--ghost" data-bs-dismiss="modal">Batal</button>
+                                <button type="submit" class="ps-btn ps-btn--primary">Simpan Status</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>`;
+
+        $('body').append(modalHtml);
+        const modalElement = document.getElementById(modalId);
+        bootstrap.Modal.getOrCreateInstance(modalElement).show();
+        modalElement.addEventListener('hidden.bs.modal', function() {
+            this.remove();
         });
-
-        searchBox.addEventListener('input', function() {
-            clearTimeout(searchTimeout);
-            searchTimeout = setTimeout(function() {
-                dataTable.ajax.reload();
-            }, 500);
-        });
-
-        pageLength.addEventListener('change', function() {
-            dataTable.page.len(this.value).draw();
-        });
-
-        startDateInput.addEventListener('change', filterData);
-        endDateInput.addEventListener('change', filterData);
-        unitFilter.addEventListener('change', filterData);
-
-        // Cetak invoice/thermal dibuka di tab baru; kunci link yang diklik agar
-        // satu render tabel hanya mengirim satu permintaan cetak per tombol.
-        $(document).on('click', '.js-service-print', function(event) {
-            if (this.dataset.printing === '1') {
-                event.preventDefault();
-                return;
-            }
-
-            this.dataset.printing = '1';
-            this.classList.add('disabled');
-            this.setAttribute('aria-disabled', 'true');
-            this.setAttribute('aria-busy', 'true');
-            this.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>'
-                + (this.dataset.printMode === 'thermal' ? 'Membuka thermal...' : 'Membuka invoice...');
-        });
-
-        // WhatsApp button
-        $(document).on('click', '.btn-wa', function() {
-            let nomor = $(this).data('nohp').toString().trim();
-            let nama = $(this).data('nama').toString().trim();
-
-            if (nomor.startsWith('0')) {
-                nomor = '62' + nomor.substring(1);
-            } else if (nomor.startsWith('+62')) {
-                nomor = nomor.substring(1);
-            }
-
-            const waUrl = 'https://wa.me/' + nomor + '?text=' + encodeURIComponent("Halo, Kami dari welldone group ingin melakukan konfirmasi untuk service handphone atas nama " + nama);
-            window.open(waUrl, '_blank');
-        });
-
-        // Hapus service button
-        $(document).on('click', '.btn-hapus-service', function() {
-            const idservice = $(this).data('idservice');
-            const noService = $(this).data('no_service');
-
-            $('#modal-hapus-service-idservice').val(idservice);
-            $('#modal-hapus-service-no').text(noService);
-            $('#hapusServiceModal').modal('show');
-        });
-    };
-
-    function filterData() {
-        dataTable.ajax.reload();
-        document.getElementById('exportStartDate').value = document.getElementById('startDate').value;
-        document.getElementById('exportEndDate').value = document.getElementById('endDate').value;
-    }
-
-    function resetFilter() {
-        const today = new Date();
-        const thirtyDaysAgo = new Date();
-        thirtyDaysAgo.setDate(today.getDate() - 30);
-
-        const toDateInputValue = (date) => {
-            const year = date.getFullYear();
-            const month = String(date.getMonth() + 1).padStart(2, '0');
-            const day = String(date.getDate()).padStart(2, '0');
-            return `${year}-${month}-${day}`;
-        };
-
-        document.getElementById('startDate').value = toDateInputValue(thirtyDaysAgo);
-        document.getElementById('endDate').value = toDateInputValue(today);
-        const uf = document.getElementById('unitFilter'); if (uf && !uf.disabled) uf.value = '';
-        document.getElementById('searchBox').value = '';
-        document.getElementById('exportStartDate').value = toDateInputValue(thirtyDaysAgo);
-        document.getElementById('exportEndDate').value = toDateInputValue(today);
-        dataTable.ajax.reload();
-    }
+    });
+});
 </script>

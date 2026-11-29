@@ -48,6 +48,10 @@ Mengelola siklus service perangkat (intake, diagnosis, sparepart, pengerjaan, pe
   - Alasan wajib (maks 120 karakter) dicatat di log aplikasi.
 - **Pengambilan — `Riwayat_Service::update_sudah_diambil`**: bila `total_service <= 0` dan service punya baris `service_sparepart` dengan `sub_total`, total tagihan = `SUM(sub_total)` dan disimpan ke `total_service` + `harus_dibayar` dalam transaksi yang sama. Total yang sudah terisi tidak ditimpa. Bila total tetap 0 sementara saldo DP > 0, pengambilan ditolak (status tidak berubah, tanpa jurnal) agar DP tidak dianggap kas keluar saat service selesai. — `Riwayat_Service.php`; test `ServicePengambilanDpTest`
 - Riwayat service: `Riwayat_Service::index/riwayat_service_ajax/detail_service/cetak_invoice/export/delete_service`.
+  - Halaman `/riwayat_service` memakai tema visual yang sama dengan `/proses_service` (partial bersama `Views/riwayat/_service_theme.php`): filter unit/tanggal, pencarian, ekspor, dan tabel server-side `#rsTable`. Kolom tabel: Service, Pelanggan, Keterangan, **Status proses**, **Status service**, Aksi. — ✅ `Views/riwayat/service.php`; test `RiwayatServiceViewTest`
+  - **Status proses dapat diubah dari setiap baris**, termasuk tiket `status_service` 4/90/91, lewat `POST riwayat_service/status_proses` (filter `['auth','csrf']`) → `Riwayat_Service::riwayat_status_proses`. Endpoint hanya menulis `service.status_proses` + baris riwayat `proses_service`; **`status_service` tidak pernah diubah** oleh halaman ini. Status yang diterima hanya `1–6`; unit divalidasi di server (HO `0/1/34/42` semua unit, SPV `40` via `spv_units`, role lain `ID_UNIT` sesi). — ✅ test `RiwayatServiceStatusProsesTest`
+  - Pemetaan badge status service yang benar: `1` Menunggu, `2` Diproses, `3` Bisa Diambil, `4` Sudah Diambil, `90/91` Dibatalkan; status proses `1` Belum Dicek, `2` Sedang Dicek, `3` Sedang Dikerjakan, `4` Sedang Testing, `5` Menunggu Konfirmasi, `6` Menunggu Sparepart. Nilai di luar peta ditampilkan sebagai "Status tidak diketahui". — ✅ `Views/riwayat/service.php`
+  - DataTables `riwayat_service_ajax` mengurutkan kolom `0=created_at`, `1=pelanggan.nama`, `2=keterangan`, `3=status_proses`, `4=status_service`; kolom lain tidak dapat diurutkan dari request. — ✅ `ModelService::getRiwayatServiceServerSide`; test `ModelServiceUnitFilterListTest`
 ### 4.5 Garansi
 - `StatusGaransi::index/garansi_service_ajax` (garansi aktif), `update_service_pelanggan_garansi`, `insert_kerusakan_garansi`, `insert_sparepart_garansi`, `insert_pembayaran_garansi`.
 - Klaim garansi: `claim_garansi`, `claim_detail`, `getRiwayatKlaim` → `GaransiClaimService`.
@@ -110,6 +114,7 @@ Mengelola siklus service perangkat (intake, diagnosis, sparepart, pengerjaan, pe
 - [ ] Klaim garansi tercatat & bisa dilihat riwayatnya.
 - [ ] Picker sparepart/jasa memakai harga jual unit service dan transaksi service lama tidak berubah.
 - [ ] Invoice & ekspor riwayat service tersedia.
+- [ ] Status proses dapat diubah dari setiap baris riwayat service tanpa mengubah `status_service`, termasuk tiket selesai/dibatalkan; unit di luar cakupan dan status di luar 1–6 ditolak.
 - [ ] Sesi intake menunjuk tiket status 3/4/90/91 atau unit lain → form mulai dari service baru tanpa menyunting tiket lama.
 - [ ] Simpan kerusakan/sparepart dari tiket selesai atau `idservice` yang tidak sama dengan sesi ditolak dan tidak mencetak nota.
 

@@ -120,7 +120,7 @@ class Riwayat_Service extends BaseController
         $start = $request->getPost('start') ?? 0;
         $length = $request->getPost('length') ?? 10;
         $searchValue = $request->getPost('search')['value'] ?? '';
-        $orderColumnIndex = $request->getPost('order')[0]['column'] ?? 1;
+        $orderColumnIndex = $request->getPost('order')[0]['column'] ?? 0;
         $orderDir = $request->getPost('order')[0]['dir'] ?? 'desc';
         
         $startDate = $request->getPost('startDate') ?? '';
@@ -1314,6 +1314,62 @@ class Riwayat_Service extends BaseController
             session()->setFlashdata('sukses', 'Berhasil Memperbarui Status');
             return redirect()->to(base_url('proses_service'));
         }
+    }
+
+    /**
+     * Ubah status proses dari halaman Riwayat Service.
+     *
+     * Berbeda dari update_status_proses() milik Proses Service, method ini
+     * tidak menyentuh status_service: tiket yang sudah selesai/dibatalkan
+     * tetap pada status siklusnya.
+     */
+    public function riwayat_status_proses()
+    {
+        $idservice = (int) $this->request->getPost('idservice');
+        $status = (int) $this->request->getPost('status_proses');
+        $kembali = redirect()->to(base_url('riwayat_service'));
+
+        if ($idservice <= 0 || ! in_array($status, [1, 2, 3, 4, 5, 6], true)) {
+            return $kembali->with('gagal', 'Status proses tidak valid.');
+        }
+
+        $service = $this->ServiceModel->find($idservice);
+        if (! $service) {
+            return $kembali->with('gagal', 'Data service tidak ditemukan.');
+        }
+
+        $idJabatan = (int) session('ID_JABATAN');
+        $isHO = in_array($idJabatan, [0, 1, 42, 34], true);
+        $isSpv = $idJabatan === ServiceUnitScopeService::SPV_ROLE;
+        $unitService = (int) ($service->unit_idunit ?? 0);
+
+        $boleh = $isHO
+            || ($isSpv && in_array($unitService, $this->ServiceScope->spvUnitIds(), true))
+            || (! $isSpv && $unitService === (int) session('ID_UNIT'));
+
+        if (! $boleh) {
+            return $kembali->with('gagal', 'Anda tidak berhak mengubah status proses unit ini.');
+        }
+
+        $db = Database::connect();
+        $db->transBegin();
+
+        $tersimpan = $this->ServiceModel->updateService($idservice, ['status_proses' => $status]);
+        $tercatat = $this->ProsesServiceModel->insertProses([
+            'service_idservice'   => $idservice,
+            'status_statusproses' => $status,
+            'updated_at'          => (new \DateTime('now', new \DateTimeZone('Asia/Jakarta')))->format('Y-m-d H:i:s'),
+        ]);
+
+        if (! $tersimpan || ! $tercatat) {
+            $db->transRollback();
+
+            return $kembali->with('gagal', 'Gagal menyimpan status proses.');
+        }
+
+        $db->transCommit();
+
+        return $kembali->with('sukses', 'Berhasil memperbarui status proses.');
     }
 
     public function update_bisa_diambil()

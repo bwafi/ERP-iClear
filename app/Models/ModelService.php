@@ -340,14 +340,11 @@ class ModelService extends Model
     public function getRiwayatServiceServerSide($start, $length, $searchValue, $orderColumn, $orderDir, $startDate, $endDate, $unitFilter)
     {
         $allowedColumns = [
-            0 => 'service.no_service',
-            1 => 'service.created_at',
-            2 => 'pelanggan.nama',
-            3 => 'service.tipe_hp',
-            4 => 'service.keterangan',
-            5 => 'service.no_hp',
-            6 => 'service.unit_idunit',
-            7 => 'service.status_service'
+            0 => 'service.created_at',
+            1 => 'pelanggan.nama',
+            2 => 'service.keterangan',
+            3 => 'service.status_proses',
+            4 => 'service.status_service'
         ];
 
         $orderDir = strtoupper($orderDir) === 'ASC' ? 'ASC' : 'DESC';
@@ -391,6 +388,7 @@ class ModelService extends Model
                 service.unit_idunit,
                 unit.NAMA_UNIT as nama_unit,
                 service.status_service,
+                service.status_proses,
                 service.garansi_hari,
                 service.tanggal_selesai,
                 pelanggan.nama as nama_pelanggan

@@ -232,6 +232,7 @@ $routes->get('status_service/(:num)', 'Status_Service::index/$1');
 //riwayat service
 $routes->get('riwayat_service', 'Riwayat_Service::index', ['filter' => 'auth']);
 $routes->post('riwayat_service/ajax', 'Riwayat_Service::riwayat_service_ajax', ['filter' => 'auth']);
+$routes->post('riwayat_service/status_proses', 'Riwayat_Service::riwayat_status_proses', ['filter' => ['auth', 'csrf']]);
 $routes->get('detail/riwayat_service/(:num)', 'Riwayat_Service::detail_service/$1', ['filter' => 'auth']);
 $routes->get('cetak/invoice_service/(:num)', 'Riwayat_Service::cetak_invoice/$1', ['filter' => 'auth']);
 $routes->post('riwayat_service/export', 'Riwayat_Service::export', ['filter' => 'auth']);
