@@ -49,6 +49,36 @@ class ModelHargaJualUnit extends Model
         return $row === null ? 0.0 : (float) $row->harga;
     }
 
+    /**
+     * Harga jual untuk banyak produk sekaligus: override unit, lalu master.
+     *
+     * @param list<int> $idbarang
+     * @return array<int, float> idbarang => harga jual
+     */
+    public function resolveMany(array $idbarang, int $idunit): array
+    {
+        $ids = array_values(array_unique(array_map('intval', $idbarang)));
+        if ($ids === []) {
+            return [];
+        }
+
+        // Raw SQL + prefixTable supaya tetap benar saat DBPrefix dipakai (test).
+        $sql = 'SELECT b.idbarang, COALESCE(hju.harga_jual, b.harga, 0) AS harga
+                FROM ' . $this->db->prefixTable('barang') . ' b
+                LEFT JOIN ' . $this->db->prefixTable('harga_jual_unit') . ' hju
+                       ON hju.barang_idbarang = b.idbarang AND hju.unit_idunit = ?
+                WHERE b.idbarang IN (' . implode(',', array_fill(0, count($ids), '?')) . ')';
+
+        $rows = $this->db->query($sql, array_merge([$idunit], $ids))->getResult();
+
+        $map = [];
+        foreach ($rows as $row) {
+            $map[(int) $row->idbarang] = (float) $row->harga;
+        }
+
+        return $map;
+    }
+
     public function setHarga(int $idbarang, int $idunit, float $harga, ?int $userId = null): bool
     {
         if ($idbarang <= 0 || $idunit <= 0 || $harga <= 0) {

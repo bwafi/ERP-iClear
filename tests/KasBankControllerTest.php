@@ -55,6 +55,15 @@ class KasBankControllerTest extends CIUnitTestCase
     {
         $q = function (string $sql): void { $this->db->query($sql); };
 
+        // Di database test yang sudah menjalankan migrasi, hpp_barang adalah
+        // VIEW. DROP TABLE tidak menghapus view, dan view itu menahan drop
+        // tabel induknya, jadi hapus eksplisit sebelum daftar drop.
+        $q('DROP VIEW IF EXISTS db_hpp_barang');
+
+        // Database test lokal bisa berisi tabel modul lain yang ber-FK ke
+        // db_unit/db_akun. Matikan pengecekan FK saat membersihkan skema.
+        $q('SET FOREIGN_KEY_CHECKS=0');
+
         foreach ([
             'db_transaksi_kas_bank',
             'db_pembayaran_hutang_piutang',
@@ -72,6 +81,8 @@ class KasBankControllerTest extends CIUnitTestCase
             'db_mutasi',
             'db_detail_mutasi',
             'db_hpp_barang',
+            'db_hpp_unit',
+            'db_harga_jual_unit',
             'db_barang',
             // Tabel pendukung BaseController ikut di-drop supaya skema test
             // selalu sama dengan yang ditulis di bawah. Kalau tidak, tabel versi
@@ -94,6 +105,8 @@ class KasBankControllerTest extends CIUnitTestCase
         ] as $tabel) {
             $q('DROP TABLE IF EXISTS ' . $tabel);
         }
+
+        $q('SET FOREIGN_KEY_CHECKS=1');
 
         // LOGO dipakai inc/left_vertical.php saat merender halaman. Tanpa kolom
         // ini, test yang me-render view (bukan hanya POST) gagal di baris view.
@@ -226,7 +239,17 @@ class KasBankControllerTest extends CIUnitTestCase
                 kirim_idunit INT NULL, terima_idunit INT NULL,
                 harga_beli REAL NULL, harga_jual REAL NULL)');
         $q('CREATE TABLE db_hpp_barang (idbarang INTEGER PRIMARY KEY, hpp REAL NULL)');
-        $q('CREATE TABLE db_barang (idbarang INTEGER PRIMARY KEY, nama_barang TEXT NULL)');
+        $q('CREATE TABLE db_hpp_unit (
+                id INTEGER PRIMARY KEY AUTO_INCREMENT,
+                barang_idbarang INT NOT NULL, unit_idunit INT NOT NULL,
+                hpp REAL NULL, UNIQUE KEY (barang_idbarang, unit_idunit))');
+        $q('CREATE TABLE db_harga_jual_unit (
+                id INTEGER PRIMARY KEY AUTO_INCREMENT,
+                barang_idbarang INT NOT NULL, unit_idunit INT NOT NULL,
+                harga_jual REAL NULL, UNIQUE KEY (barang_idbarang, unit_idunit))');
+        $q('CREATE TABLE db_barang (
+                idbarang INTEGER PRIMARY KEY, nama_barang TEXT NULL,
+                harga REAL NULL, harga_beli REAL NULL)');
         // Cash In/Out mirror (KasBankSourceMovement) menjumlahkan penjualan.
         // Tanpa kolom ini test gagal "Unknown column" yang menyesatkan.
         // db_service sudah dibuat di atas; hanya kurang bayar_tunai/
@@ -297,6 +320,8 @@ class KasBankControllerTest extends CIUnitTestCase
             'db_mutasi',
             'db_detail_mutasi',
             'db_hpp_barang',
+            'db_hpp_unit',
+            'db_harga_jual_unit',
             'db_barang',
             'db_opening_kas',
             'db_suplier',
@@ -332,7 +357,8 @@ class KasBankControllerTest extends CIUnitTestCase
             (1, 'MTS1000921001', '2026-09-20 09:00:00', NULL, '0', 1, 2, 43)");
         $q("INSERT INTO db_detail_mutasi (iddetail_mutasi, mutasi_idmutasi, jumlah_kirim, jumlah_terima, harga_mutasi, hpp_barang, barang_idbarang, kirim_idunit, terima_idunit) VALUES
             (1, 1, 2, 2, 1000, 800, 1001, 1, 2)");
-        $q("INSERT INTO db_barang (idbarang, nama_barang) VALUES (1001, 'Barang X'), (1002, 'Barang Y')");
+        $q("INSERT INTO db_barang (idbarang, nama_barang, harga, harga_beli) VALUES
+            (1001, 'Barang X', 1600, 1200), (1002, 'Barang Y', 3000, 2500)");
         $q("INSERT INTO db_hpp_barang (idbarang, hpp) VALUES (1001, 800), (1002, 700)");
         $q("INSERT INTO db_stok_awal (barang_idbarang, satuan_terkecil) VALUES (1001, 'PCS'), (1002, 'PCS')");
         $q("INSERT INTO db_stok_barang (idbarang, id_unit, stok_akhir) VALUES (1001, 1, 5), (1002, 2, 50)");
@@ -1267,6 +1293,48 @@ public function testAdminCabangHanyaAksesRekeningUnitnya(): void
         $this->assertTrue($hasil2['ok']);
         $this->assertNotSame($hasil['no_nota'], $hasil2['no_nota']);
         $this->assertSame('MTS1' . date('ymd', strtotime('2026-10-19')) . $hasil2['id'], $hasil2['no_nota']);
+    }
+
+    public function testSimpanMutasiMemakaiHppDanHargaJualPerUnit(): void
+    {
+        $db = \Config\Database::connect('tests', false);
+        $db->table('hpp_unit')->insert([
+            'barang_idbarang' => 1001,
+            'unit_idunit'     => 1,
+            'hpp'             => 950,
+        ]);
+        $db->table('harga_jual_unit')->insert([
+            'barang_idbarang' => 1001,
+            'unit_idunit'     => 1,
+            'harga_jual'      => 1700,
+        ]);
+
+        $produk = [
+            // Harga dari request sengaja salah: server harus resolve ulang
+            // dari hpp_unit/harga_jual_unit unit pengirim.
+            ['id' => 1001, 'nama' => 'Barang X', 'jumlah_kirim' => 2,
+                'harga_beli' => 1, 'harga_jual' => 2, 'harga_mutasi' => 0],
+            // Tanpa override unit: fallback hpp_barang global + master harga.
+            ['id' => 1002, 'nama' => 'Barang Y', 'jumlah_kirim' => 1,
+                'harga_mutasi' => 999999],
+        ];
+
+        $hasil = $this->penyimpanMutasi()->simpan(1, 2, $produk, '2026-10-19', 43);
+        $this->assertTrue($hasil['ok']);
+
+        $detail = $db->table('detail_mutasi')
+            ->where('mutasi_idmutasi', $hasil['id'])
+            ->orderBy('iddetail_mutasi')
+            ->get()->getResult();
+
+        $this->assertSame(950.0, (float) $detail[0]->hpp_barang);
+        $this->assertSame(950.0, (float) $detail[0]->harga_beli);
+        $this->assertSame(1700.0, (float) $detail[0]->harga_jual);
+        $this->assertSame(950.0, (float) $detail[0]->harga_mutasi, 'Harga mutasi kosong memakai HPP per unit');
+
+        $this->assertSame(700.0, (float) $detail[1]->hpp_barang, 'Fallback hpp_barang global');
+        $this->assertSame(3000.0, (float) $detail[1]->harga_jual, 'Fallback harga jual master');
+        $this->assertSame(3000.0, (float) $detail[1]->harga_mutasi, 'Harga mutasi dibatasi harga jual per unit');
     }
 
     public function testSimpanMutasiRollbackSaatDetailGagal(): void

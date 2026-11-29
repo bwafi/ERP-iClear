@@ -85,6 +85,42 @@ class ModelBarang extends Model
     }
 
     /**
+     * HPP dan harga jual efektif per unit:
+     * [id_unit => [idbarang => ['hpp' => float, 'harga_jual' => float]]].
+     *
+     * Dipakai halaman mutasi untuk menyegarkan harga baris yang sudah dipilih
+     * saat unit pengirim diganti. Resolver-nya sama dengan picker: hpp_unit
+     * -> hpp_barang -> barang.harga_beli, dan harga_jual_unit -> barang.harga.
+     */
+    public function getHargaPerUnit(?int $idUnit = null): array
+    {
+        $sql = "SELECT sb.idbarang, sb.id_unit,
+                       COALESCE(hu.hpp, hb.hpp, sb.harga_beli, 0) AS hpp,
+                       COALESCE(hju.harga_jual, sb.harga, 0) AS harga_jual
+                FROM stok_barang sb
+                LEFT JOIN hpp_unit hu ON hu.barang_idbarang = sb.idbarang AND hu.unit_idunit = sb.id_unit
+                LEFT JOIN hpp_barang hb ON hb.idbarang = sb.idbarang
+                LEFT JOIN harga_jual_unit hju ON hju.barang_idbarang = sb.idbarang AND hju.unit_idunit = sb.id_unit";
+        $params = [];
+        if ($idUnit !== null) {
+            $sql .= ' WHERE sb.id_unit = ?';
+            $params[] = $idUnit;
+        }
+
+        $rows = $this->db->query($sql, $params)->getResult();
+
+        $map = [];
+        foreach ($rows as $r) {
+            $map[(int) $r->id_unit][(int) $r->idbarang] = [
+                'hpp'        => (float) $r->hpp,
+                'harga_jual' => (float) $r->harga_jual,
+            ];
+        }
+
+        return $map;
+    }
+
+    /**
      * Suplier terakhir per barang per unit: [id_unit => [idbarang => nama]].
      *
      * Barang tidak menyimpan suplier; sumbernya baris stok awal terbaru.
@@ -134,7 +170,7 @@ class ModelBarang extends Model
             'nama'       => 'sb.nama_barang',
             'stok'       => 'sb.stok_akhir',
             'suplier'    => 's.nama_suplier',
-            'harga_beli' => 'sb.harga_beli',
+            'harga_beli' => 'harga_beli',
         ];
         $orderBy = $sortMap[$orderBy] ?? 'sb.nama_barang';
         $dir     = strtoupper($dir) === 'DESC' ? 'DESC' : 'ASC';
@@ -142,8 +178,9 @@ class ModelBarang extends Model
         $offset  = max(0, $offset);
 
         $sql = "SELECT sb.idbarang, sb.kode_barang, sb.nama_barang, sb.imei,
-                       sb.harga_beli, sb.harga, k.nama_kategori,
-                       sb.stok_akhir, s.nama_suplier
+                       COALESCE(hu.hpp, hb.hpp, sb.harga_beli, 0) AS harga_beli,
+                       COALESCE(hju.harga_jual, sb.harga, 0) AS harga,
+                       k.nama_kategori, sb.stok_akhir, s.nama_suplier
                 {$from}
                 ORDER BY {$orderBy} {$dir}, sb.idbarang ASC
                 LIMIT {$limit} OFFSET {$offset}";
@@ -177,6 +214,9 @@ class ModelBarang extends Model
             ) t ON t.barang_idbarang = sb.idbarang
             LEFT JOIN stok_awal sa2 ON sa2.idstok_awal = t.idstok_awal
             LEFT JOIN suplier s ON s.id_suplier = sa2.suplier_id_suplier
+            LEFT JOIN hpp_unit hu ON hu.barang_idbarang = sb.idbarang AND hu.unit_idunit = sb.id_unit
+            LEFT JOIN hpp_barang hb ON hb.idbarang = sb.idbarang
+            LEFT JOIN harga_jual_unit hju ON hju.barang_idbarang = sb.idbarang AND hju.unit_idunit = sb.id_unit
             WHERE sb.id_unit = ?
               AND sb.stok_akhir > 0
               AND sb.aktif_unit = 1

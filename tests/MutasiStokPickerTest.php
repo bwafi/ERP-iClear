@@ -49,7 +49,7 @@ class MutasiStokPickerTest extends CIUnitTestCase
         foreach ([
             'unit', 'akun', 'jabatan', 'menu',
             'stok_barang', 'stok_awal', 'suplier', 'barang', 'kategori',
-            'service', 'pelanggan', 'harga_jual_unit',
+            'service', 'pelanggan', 'harga_jual_unit', 'hpp_unit', 'hpp_barang',
         ] as $tabel) {
             $q('DROP TABLE IF EXISTS ' . $tabel);
         }
@@ -97,6 +97,11 @@ class MutasiStokPickerTest extends CIUnitTestCase
                 id INT PRIMARY KEY AUTO_INCREMENT, barang_idbarang INT NOT NULL,
                 unit_idunit INT NOT NULL, harga_jual DECIMAL(15,2) NOT NULL,
                 UNIQUE KEY (barang_idbarang, unit_idunit))');
+        $q('CREATE TABLE hpp_unit (
+                id INT PRIMARY KEY AUTO_INCREMENT, barang_idbarang INT NOT NULL,
+                unit_idunit INT NOT NULL, hpp DECIMAL(15,2) NULL,
+                UNIQUE KEY (barang_idbarang, unit_idunit))');
+        $q('CREATE TABLE hpp_barang (idbarang INT PRIMARY KEY, hpp REAL NULL)');
     }
 
     private function sebarData(): void
@@ -201,6 +206,40 @@ class MutasiStokPickerTest extends CIUnitTestCase
 
         $this->assertSame(11, $json['recordsTotal']);
         $this->assertNotContains(1, $this->idDariResponse($json));
+    }
+
+    public function testPickerMemakaiHppDanHargaJualPerUnit(): void
+    {
+        $q = function (string $sql): void { $this->db->query($sql); };
+
+        // HPP unit 1 menang atas hpp_barang global; produk 2 hanya punya
+        // hpp_barang; produk 3 jatuh ke master barang.harga_beli.
+        $q('INSERT INTO hpp_barang (idbarang, hpp) VALUES (2, 555)');
+        $q('INSERT INTO hpp_unit (barang_idbarang, unit_idunit, hpp) VALUES (1, 1, 777), (13, 2, 999)');
+        $q('INSERT INTO harga_jual_unit (barang_idbarang, unit_idunit, harga_jual) VALUES (1, 1, 222000), (13, 2, 333000)');
+
+        $this->sesi(1, 1, 1);
+        $json = $this->picker([
+            'draw' => 1, 'start' => 0, 'length' => 10, 'unit' => 1,
+            'order' => [0 => ['column' => 1, 'dir' => 'asc']],
+            'search' => ['value' => ''],
+        ]);
+
+        $this->assertStringContainsString('data-hpp="777"', $json['data'][0][0]);
+        $this->assertStringContainsString('data-harga_jual="222000"', $json['data'][0][0]);
+        $this->assertStringContainsString('data-hpp="555"', $json['data'][1][0], 'Fallback hpp_barang global');
+        $this->assertStringContainsString('data-hpp="3000"', $json['data'][2][0], 'Fallback harga_beli master');
+        $this->assertStringContainsString('data-harga_jual="130000"', $json['data'][2][0], 'Fallback harga jual master');
+
+        // Override unit 2 tidak boleh terbawa ke unit 1 dan sebaliknya.
+        $json2 = $this->picker([
+            'draw' => 1, 'start' => 0, 'length' => 10, 'unit' => 2,
+            'order' => [0 => ['column' => 1, 'dir' => 'asc']],
+            'search' => ['value' => ''],
+        ]);
+
+        $this->assertStringContainsString('data-hpp="999"', $json2['data'][0][0]);
+        $this->assertStringContainsString('data-harga_jual="333000"', $json2['data'][0][0]);
     }
 
     public function testPickerServerSide(): void

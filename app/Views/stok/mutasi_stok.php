@@ -3,6 +3,7 @@
 <?php
 $stokUnit    = $stok_unit ?? [];
 $suplierUnit = $suplier_unit ?? [];
+$hargaUnit   = $harga_unit ?? [];
 $unitAktif   = (int) session('ID_UNIT');
 $namaUnit    = trim((string) session('NAMA_UNIT'));
 $isAdmin     = $unitAktif === 1;
@@ -28,6 +29,7 @@ if ($pilihanKirim === []) {
 $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_FORCE_OBJECT;
 $jsonStok = json_encode(empty($stokUnit) ? new stdClass() : $stokUnit, $jsonFlags) ?: '{}';
 $jsonSuplier = json_encode(empty($suplierUnit) ? new stdClass() : $suplierUnit, $jsonFlags) ?: '{}';
+$jsonHarga = json_encode(empty($hargaUnit) ? new stdClass() : $hargaUnit, $jsonFlags) ?: '{}';
 ?>
 
 <div class="mutasi-stok">
@@ -134,7 +136,7 @@ $jsonSuplier = json_encode(empty($suplierUnit) ? new stdClass() : $suplierUnit, 
                     </span>
                     <div>
                         <h2 id="ms-items-title">Barang yang dikirim</h2>
-                        <p>Pilih produk, lalu isi jumlah kirim. Harga mutasi terisi dari harga beli dan bisa diubah.</p>
+                        <p>Pilih produk, lalu isi jumlah kirim. Harga mutasi terisi dari HPP unit pengirim dan bisa diubah.</p>
                     </div>
                 </div>
 
@@ -163,7 +165,7 @@ $jsonSuplier = json_encode(empty($suplierUnit) ? new stdClass() : $suplierUnit, 
                     <thead>
                         <tr>
                             <th>Barang</th>
-                            <th class="ms-money">Harga beli</th>
+                            <th class="ms-money">HPP</th>
                             <th class="ms-money">Harga jual</th>
                             <th>Harga mutasi</th>
                             <th>Jumlah kirim</th>
@@ -197,7 +199,7 @@ $jsonSuplier = json_encode(empty($suplierUnit) ? new stdClass() : $suplierUnit, 
                     <div class="modal-header">
                         <div>
                             <h2 class="modal-title" id="produkModalLabel">Pilih produk</h2>
-                            <p id="produkModalDesc">Stok dan suplier mengikuti unit pengirim. Hanya produk dengan stok tersedia yang ditampilkan.</p>
+                            <p id="produkModalDesc">Stok, suplier, HPP, dan harga jual mengikuti unit pengirim. Hanya produk dengan stok tersedia yang ditampilkan.</p>
                         </div>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                     </div>
@@ -224,7 +226,7 @@ $jsonSuplier = json_encode(empty($suplierUnit) ? new stdClass() : $suplierUnit, 
                                         <th>Barang</th>
                                         <th>Stok</th>
                                         <th>Suplier</th>
-                                        <th class="ms-money">Harga beli</th>
+                                        <th class="ms-money">HPP</th>
                                         <th>Kategori</th>
                                     </tr>
                                 </thead>
@@ -254,6 +256,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const stokUnit    = <?= $jsonStok ?>;
     const suplierUnit = <?= $jsonSuplier ?>;
+    const hargaUnit   = <?= $jsonHarga ?>;
     const unitAktif   = <?= $unitAktif ?>;
 
     const selected    = document.getElementById('selected-produk-table');
@@ -342,16 +345,20 @@ document.addEventListener('DOMContentLoaded', function () {
         const unit = unitDipilih();
         const stokMap = stokUnit[unit] || {};
         const suplierMap = suplierUnit[unit] || {};
+        const hargaMap = hargaUnit[unit] || {};
 
         // Produk yang dicentang tapi stoknya habis di unit baru dilepas;
-        // yang masih ada ikut memakai stok/suplier unit baru.
+        // yang masih ada ikut memakai stok/suplier/harga unit baru.
         for (const [id, data] of Array.from(picked.entries())) {
             const stok = Number(stokMap[id] || 0);
             if (stok <= 0) {
                 picked.delete(id);
             } else {
+                const harga = hargaMap[id] || {};
                 data.stok = stok;
                 data.suplier = suplierMap[id] || '';
+                data.hpp = Number(harga.hpp || 0);
+                data.hargaJual = Number(harga.harga_jual || 0);
             }
         }
 
@@ -373,6 +380,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 meta.innerHTML = 'Stok unit pengirim: <strong>' + angka(stok) + '</strong>' +
                     (suplier ? ' · ' + escapeHtml(suplier) : '');
                 meta.classList.toggle('is-empty-stock', stok <= 0);
+            }
+
+            const harga = hargaMap[id];
+            if (harga) {
+                segarkanHargaBaris(
+                    row,
+                    Number(harga.hpp || 0),
+                    Number(harga.harga_jual || 0)
+                );
             }
         });
     }
@@ -421,7 +437,7 @@ document.addEventListener('DOMContentLoaded', function () {
             imei: cb.dataset.imei || '',
             suplier: cb.dataset.suplier || '',
             stok: parseInt(cb.dataset.stok, 10) || 0,
-            hargaBeli: parseInt(cb.dataset.harga_beli, 10) || 0,
+            hpp: parseInt(cb.dataset.hpp, 10) || 0,
             hargaJual: parseInt(cb.dataset.harga_jual, 10) || 0,
         };
     }
@@ -438,12 +454,14 @@ document.addEventListener('DOMContentLoaded', function () {
         const imei = data.imei;
         const suplier = data.suplier;
         const stok = data.stok;
-        const hargaBeli = data.hargaBeli;
+        const hpp = data.hpp;
         const hargaJual = data.hargaJual;
 
         const row = document.createElement('tr');
         row.id = 'produk-row-' + id;
         row.dataset.id = String(id);
+        row.dataset.hpp = String(hpp);
+        row.dataset.hargaJual = String(hargaJual);
         row.className = 'is-new';
         row.innerHTML = `
             <td data-label="Barang">
@@ -456,20 +474,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 <input type="hidden" name="produk[${id}][kategori]" value="${escapeHtml(kategori)}">
                 <input type="hidden" name="produk[${id}][imei]" value="${escapeHtml(imei)}">
             </td>
-            <td data-label="Harga beli" class="ms-money">
-                ${formatToRupiah(hargaBeli)}
-                <input type="hidden" name="produk[${id}][harga_beli]" value="${hargaBeli}">
-            </td>
-            <td data-label="Harga jual" class="ms-money">
-                ${formatToRupiah(hargaJual)}
-                <input type="hidden" name="produk[${id}][harga_jual]" value="${hargaJual}">
-            </td>
+            <td data-label="HPP" class="ms-money js-hpp">${formatToRupiah(hpp)}</td>
+            <td data-label="Harga jual" class="ms-money js-harga-jual">${formatToRupiah(hargaJual)}</td>
             <td data-label="Harga mutasi">
                 <input required type="text" inputmode="numeric" placeholder="Rp 0"
-                    class="form-control ms-control harga-mutasi" value="${formatToRupiah(hargaBeli)}"
+                    class="form-control ms-control harga-mutasi" value="${formatToRupiah(hpp)}"
                     title="Maks. ${formatToRupiah(hargaJual)}"
                     aria-label="Harga mutasi ${escapeHtml(nama)}, maksimal ${formatToRupiah(hargaJual)}">
-                <input type="hidden" name="produk[${id}][harga_mutasi]" class="harga-mutasi-hidden" value="${hargaBeli}">
+                <input type="hidden" name="produk[${id}][harga_mutasi]" class="harga-mutasi-hidden" value="${hpp}">
             </td>
             <td data-label="Jumlah kirim">
                 <input required type="number" min="1" step="1" inputmode="numeric"
@@ -501,9 +513,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         hargaInput.addEventListener('input', function () {
             let numeric = parseInt(this.value.replace(/[^\d]/g, ''), 10) || 0;
+            const batas = parseInt(row.dataset.hargaJual, 10) || 0;
 
-            if (numeric > hargaJual) {
-                numeric = hargaJual;
+            if (batas > 0 && numeric > batas) {
+                numeric = batas;
                 this.classList.add('is-invalid');
                 this.setAttribute('aria-invalid', 'true');
             } else {
@@ -521,6 +534,38 @@ document.addEventListener('DOMContentLoaded', function () {
             segarkanTotal();
             updateSummary();
         });
+    }
+
+    // Saat unit pengirim diganti, harga baris yang sudah dipilih harus ikut
+    // unit baru. Harga mutasi yang belum disentuh user di-reset ke HPP baru;
+    // yang sudah diubah hanya dibatasi ulang oleh harga jual.
+    function segarkanHargaBaris(row, hpp, hargaJual) {
+        const lama = parseInt(row.dataset.hpp, 10) || 0;
+        const input = row.querySelector('.harga-mutasi');
+        const hidden = row.querySelector('.harga-mutasi-hidden');
+        const jumlah = row.querySelector('.jumlah-input');
+        const total = row.querySelector('.js-total-mutasi');
+        const nilai = parseInt(hidden.value, 10) || 0;
+        const belumDiubah = nilai === lama;
+
+        row.dataset.hpp = String(hpp);
+        row.dataset.hargaJual = String(hargaJual);
+
+        const selHpp = row.querySelector('.js-hpp');
+        const selJual = row.querySelector('.js-harga-jual');
+        if (selHpp) selHpp.textContent = formatToRupiah(hpp);
+        if (selJual) selJual.textContent = formatToRupiah(hargaJual);
+
+        input.title = 'Maks. ' + formatToRupiah(hargaJual);
+        if (belumDiubah) {
+            hidden.value = hpp;
+            input.value = formatToRupiah(hpp);
+        } else if (hargaJual > 0 && nilai > hargaJual) {
+            hidden.value = hargaJual;
+            input.value = formatToRupiah(hargaJual);
+        }
+
+        total.textContent = formatToRupiah((parseInt(hidden.value, 10) || 0) * (parseInt(jumlah.value, 10) || 0));
     }
 
     unit1.addEventListener('change', function () {

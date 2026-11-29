@@ -12,7 +12,8 @@ use App\Models\ModelStokAwal;
 use App\Models\ModelDetailPembelian;
 use App\Models\ModelMutasiStok;
 use App\Models\ModelUnit;
-use App\Models\ModelHppBarang;
+use App\Models\ModelHppUnit;
+use App\Models\ModelHargaJualUnit;
 use App\Models\ModelDetailMutasi;
 use App\Models\ModelStokBarang;
 use App\Models\ModelHutangPiutang;
@@ -31,7 +32,8 @@ class MutasiStok extends BaseController
     protected $DetailPembelianModel;
     protected $MutasiStokModel;
     protected $UnitModel;
-    protected $HppBarangModel;
+    protected $HppUnitModel;
+    protected $HargaJualUnitModel;
     protected $DetailMutasiModel;
     protected $StokBarangModel;
     protected $KasBankLib;
@@ -46,7 +48,8 @@ class MutasiStok extends BaseController
         $this->DetailPembelianModel = new ModelDetailPembelian();
         $this->MutasiStokModel = new ModelMutasiStok();
         $this->UnitModel = new ModelUnit();
-        $this->HppBarangModel = new ModelHppBarang();
+        $this->HppUnitModel = new ModelHppUnit();
+        $this->HargaJualUnitModel = new ModelHargaJualUnit();
         $this->DetailMutasiModel = new ModelDetailMutasi();
         $this->StokBarangModel = new ModelStokBarang();
         $this->KasBankLib = new ModeKasBank();
@@ -66,6 +69,7 @@ class MutasiStok extends BaseController
             'unit' => $this->UnitModel->getUnit(),
             'stok_unit' => $this->BarangModel->getStokPerUnit($lihatUnit),
             'suplier_unit' => $this->BarangModel->getSuplierPerUnit($lihatUnit),
+            'harga_unit' => $this->BarangModel->getHargaPerUnit($lihatUnit),
             'body'  => 'stok/mutasi_stok'
         );
         return view('template', $data);
@@ -118,7 +122,7 @@ class MutasiStok extends BaseController
                     . ' data-id="' . (int) $r->idbarang . '"'
                     . ' data-kode="' . esc((string) $r->kode_barang, 'attr') . '"'
                     . ' data-nama="' . esc((string) $r->nama_barang, 'attr') . '"'
-                    . ' data-harga_beli="' . (float) ($r->harga_beli ?? 0) . '"'
+                    . ' data-hpp="' . (float) ($r->harga_beli ?? 0) . '"'
                     . ' data-harga_jual="' . (float) ($r->harga ?? 0) . '"'
                     . ' data-kategori="' . esc((string) $r->nama_kategori, 'attr') . '"'
                     . ' data-imei="' . esc((string) ($r->imei ?? ''), 'attr') . '"'
@@ -604,10 +608,29 @@ class MutasiStok extends BaseController
                 throw new \RuntimeException('nomor nota gagal disimpan');
             }
 
+            // HPP dan harga jual mengikuti unit pengirim. Nilai dari request
+            // tidak dipakai: client hanya mengirim harga mutasi yang boleh
+            // diubah, dan itu pun dibatasi harga jual efektif.
+            $idbarangList = [];
+            foreach ($produkData as $produk) {
+                $idbarangList[] = (int) ($produk['id'] ?? 0);
+            }
+            $hppPerUnit = $this->HppUnitModel->resolveMany($idbarangList, $kirim_idunit);
+            $hargaJualPerUnit = $this->HargaJualUnitModel->resolveMany($idbarangList, $kirim_idunit);
+
             foreach ($produkData as $produk) {
                 $idbarang = (int) $produk['id'];
                 $stokAwal = $this->StokAwalModel->getByIdBarang($idbarang);
-                $hppRow = $this->HppBarangModel->getById($idbarang);
+
+                $hpp = (float) ($hppPerUnit[$idbarang] ?? 0);
+                $hargaJual = (float) ($hargaJualPerUnit[$idbarang] ?? 0);
+                $hargaMutasi = (float) ($produk['harga_mutasi'] ?? 0);
+                if ($hargaMutasi <= 0) {
+                    $hargaMutasi = $hpp;
+                }
+                if ($hargaJual > 0 && $hargaMutasi > $hargaJual) {
+                    $hargaMutasi = $hargaJual;
+                }
 
                 $detail = [
                     'tanggal_kirim' => $tanggal_kirim,
@@ -616,15 +639,15 @@ class MutasiStok extends BaseController
                     // Penerimaan selalu penuh; form tidak lagi meminta jumlah terima.
                     'jumlah_terima' => $produk['jumlah_kirim'],
                     'satuan' => $stokAwal->satuan_terkecil,
-                    'hpp_barang' => $hppRow->hpp ?? 0,
+                    'hpp_barang' => $hpp,
                     'barang_idbarang' => $idbarang,
                     'kirim_idunit' => $kirim_idunit,
                     'terima_idunit' => $terima_idunit,
                     'mutasi_idmutasi' => $idMutasi,
-                    // Terisi otomatis dari harga beli di form, tapi tetap bisa diubah.
-                    'harga_mutasi' => $produk['harga_mutasi'] ?? 0,
-                    'harga_beli' => $produk['harga_beli'] ?? 0,
-                    'harga_jual' => $produk['harga_jual'] ?? 0,
+                    // Default HPP per unit, tetap bisa diubah selama <= harga jual.
+                    'harga_mutasi' => $hargaMutasi,
+                    'harga_beli' => $hpp,
+                    'harga_jual' => $hargaJual,
                 ];
 
                 if (! $this->DetailMutasiModel->insert_DetailMutasiStok($detail)) {

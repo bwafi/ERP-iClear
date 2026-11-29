@@ -91,7 +91,7 @@
                     <th>Jumlah Kirim</th>
                     <th>Jumlah Terima</th>
                     <th>Satuan</th>
-                    <th>Harga Beli</th>
+                    <th>HPP</th>
                     <th>Harga Jual</th>
                     <th>Harga Mutasi</th>
                 </tr>
