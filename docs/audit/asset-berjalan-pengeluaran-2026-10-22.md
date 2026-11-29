@@ -5,6 +5,8 @@ Cakupan: satu kartu **Pengeluaran Bulan Ini** di `/asset_berjalan`.
 Data: `erp_local` (read-only), periode Agustus–Oktober 2026. Tidak ada kode yang diubah.
 
 > **Update 22 Okt 2026 (issue #28):** kategori A sudah diganti dari `[1,2,3,4,5,11,18]` menjadi `[1,2,3,4,5,18]` (11 Administrasi dan 6 Lain-lain keluar; 18 Lainnya 6% tetap masuk), peringatan batas 6% sudah ditambahkan. Kartu-kartunya sekarang "Biaya Terkontrol (Maks 6%)" dan "Pengeluaran di Luar 6%" (seluruh kas keluar minus kategori A). Temuan 2 (kategori SDM campur) dan 3 (refund) belum ditangani.
+>
+> **Update 29 Nov 2026 (issue #260):** kategori 11 Administrasi tetap di luar Biaya Terkontrol 6%, tetapi sekarang masuk `Config\Finance::$kategoriBiayaLain` (`[6,9,10,11]`) sehingga ikut mengurangi Laba Bersih dan Hak Cabang/Tagihan Center.
 
 ## Yang diaudit
 

@@ -191,7 +191,7 @@ class AssetBerjalanFilterTest extends CIUnitTestCase
             (41, 1, NULL, 2000000, 'fixed', NULL, '2026-01-01', NULL),
             (41, 2, NULL, 850000, 'percent_of_kpi', NULL, '2026-01-01', NULL),
             (41, 3, NULL, 250000, 'percent_of_kpi', NULL, '2026-01-01', NULL)");
-        $q("INSERT INTO kategori_kas (idkategori_kas, kategori) VALUES (1,'Operasional'),(2,'ATK'),(3,'Listrik'),(4,'Air'),(5,'Kebersihan'),(6,'Lain-lain'),(7,'HPP'),(10,'SDM'),(11,'Lainnya'),(18,'Transport')");
+        $q("INSERT INTO kategori_kas (idkategori_kas, kategori) VALUES (1,'Operasional'),(2,'ATK'),(3,'Listrik'),(4,'Air'),(5,'Kebersihan'),(6,'Lain-lain'),(7,'HPP'),(10,'SDM'),(11,'Administrasi'),(18,'Transport')");
         $q("INSERT INTO menu (idmenu, urutan, nama_menu, roles, url, show_menu) VALUES (1,1,'Dashboard','[]','dashboard',1)");
 
         // September 2026 data (bulan lampau)
@@ -460,14 +460,14 @@ class AssetBerjalanFilterTest extends CIUnitTestCase
         $this->assertSame('2.507.580', $this->kartu($html, 'Biaya Terkontrol (Maks 6%)'));
     }
 
-    /** Biaya di luar 6% yang mengurangi laba: Lain-lain, Iklan Ads, SDM tanpa lembur. */
+    /** Biaya di luar 6% yang mengurangi laba: Lain-lain, Administrasi, Iklan Ads, SDM tanpa lembur. */
     public function testBiayaLainMengurangiLabaBersih(): void
     {
         $this->sesi(44, 50, 0);
 
-        // Oktober unit 3: kategori 6 (500rb) masuk; kategori 11 & HPP tidak.
+        // Oktober unit 3: kategori 6 (500rb) + 11 Administrasi (700rb) masuk; HPP tidak.
         $oktober = $this->halaman('?unit=3&bulan=10&tahun=2026');
-        $this->assertSame('500.000', $this->kartu($oktober, 'Biaya Iklan, SDM &amp; Lain-lain'));
+        $this->assertSame('1.200.000', $this->kartu($oktober, 'Biaya Iklan, SDM &amp; Lain-lain'));
 
         // September unit 3: hanya lembur kategori 10 -> dikecualikan.
         $september = $this->halaman('?unit=3&bulan=9&tahun=2026');
@@ -539,19 +539,21 @@ class AssetBerjalanFilterTest extends CIUnitTestCase
         $this->assertSame([6, 7, 11], $kategori);
     }
 
-    /** Detail biaya lain = Lain-lain + Iklan Ads + SDM tanpa lembur; total = angka sel. */
+    /** Detail biaya lain = Lain-lain + Administrasi + Iklan Ads + SDM tanpa lembur; total = angka sel. */
     public function testDetailBiayaLainSamaDenganSel(): void
     {
         $this->sesi(44, 50, 0);
         $this->db->setPrefix('');
 
-        // Oktober unit 3: hanya kategori 6 (Rp 500.000) yang masuk bucket ini.
+        // Oktober unit 3: kategori 6 (Rp 500.000) + 11 Administrasi (Rp 700.000).
         $res = $this->get('asset_berjalan/detail-pengeluaran?unit=3&bulan=10&tahun=2026&kelompok=lain');
         $res->assertStatus(200);
         $json = json_decode((string) $res->getJSON(), true);
 
-        $this->assertSame(500000.0, (float) $json['total']);
-        $this->assertSame([6], array_map('intval', array_column($json['data'], 'kategori_idkategori')));
+        $this->assertSame(1200000.0, (float) $json['total']);
+        $kategori = array_map('intval', array_column($json['data'], 'kategori_idkategori'));
+        sort($kategori);
+        $this->assertSame([6, 11], $kategori);
 
         // September unit 3: hanya lembur kategori 10 -> dikecualikan.
         $september = $this->get('asset_berjalan/detail-pengeluaran?unit=3&bulan=9&tahun=2026&kelompok=lain');

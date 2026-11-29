@@ -5,6 +5,8 @@ Cakupan: kartu **Hak Cabang** dan **Tagihan Center** di `/asset_berjalan` (bukan
 Data: `erp_local` (read-only), periode Juli–Oktober 2026. Tidak ada kode yang diubah.
 
 > **Update 22 Okt 2026 (issue #28):** daftar kategori pengeluaran sudah diganti menjadi `[1,2,3,4,5,18]` (11 Administrasi dan 6 Lain-lain keluar; 18 Lainnya 6% tetap masuk). Dampak ke Hak Cabang/Tagihan Center belum diputuskan; temuan 2–3 di bawah masih terbuka.
+>
+> **Update 29 Nov 2026 (issue #260):** kategori 11 Administrasi dimasukkan ke `Config\Finance::$kategoriBiayaLain` (`[6,9,10,11]`), sehingga ikut mengurangi Laba Bersih dan Hak Cabang/Tagihan Center. Biaya Terkontrol 6% tidak berubah.
 
 ## Yang diaudit
 

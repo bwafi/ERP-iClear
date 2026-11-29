@@ -30,7 +30,8 @@ class TutupKasir extends BaseController
 
     /**
      * Batasi query kas_keluar ke biaya lain yang mengurangi laba: Lain-lain,
-     * Iklan Ads, dan SDM tanpa baris lembur (lembur sudah di Total Gaji).
+     * Iklan Ads, Administrasi, dan SDM tanpa baris lembur (lembur sudah di
+     * Total Gaji).
      *
      * @param \CodeIgniter\Database\BaseBuilder $builder
      */
@@ -1300,7 +1301,7 @@ class TutupKasir extends BaseController
 
     /**
      * Detail pengeluaran untuk kartu Biaya Terkontrol / Biaya Kebutuhan /
-     * Biaya Iklan, SDM & Lain-lain. Dimuat hanya saat tombol Detail diklik.
+     * Biaya Iklan, SDM, Administrasi & Lain-lain. Dimuat hanya saat tombol Detail diklik.
      */
     public function detailPengeluaran()
     {

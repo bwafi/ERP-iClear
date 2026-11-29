@@ -179,9 +179,9 @@ class Finance extends BaseConfig
      * /asset_berjalan. Baris kategori SDM (10) yang deskripsinya mengandung
      * "lembur" dikecualikan karena lembur sudah masuk Total Gaji.
      *
-     * 6 LAIN-LAIN, 9 IKLAN ADS, 10 SDM.
+     * 6 LAIN-LAIN, 9 IKLAN ADS, 10 SDM, 11 ADMINISTRASI.
      */
-    public array $kategoriBiayaLain = [6, 9, 10];
+    public array $kategoriBiayaLain = [6, 9, 10, 11];
 
     /**
      * ID_JABATAN yang boleh mengisi (input) Dashboard Finance.

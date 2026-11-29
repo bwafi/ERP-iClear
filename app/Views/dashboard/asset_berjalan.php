@@ -1111,7 +1111,7 @@ $warnaBiayaTerkontrol = $rasioBiayaTerkontrol > 100
                             Detail
                         </button>
                     </div>
-                    <div class="fs-2 text-muted mt-1">Ditampilkan terpisah; hanya Iklan Ads, SDM (tanpa lembur), dan Lain-lain yang ikut mengurangi laba.</div>
+                    <div class="fs-2 text-muted mt-1">Ditampilkan terpisah; hanya Iklan Ads, SDM (tanpa lembur), Administrasi, dan Lain-lain yang ikut mengurangi laba.</div>
                 </div>
             </div>
 
@@ -1122,7 +1122,7 @@ $warnaBiayaTerkontrol = $rasioBiayaTerkontrol > 100
                     <span class="posisi-op" aria-hidden="true">&minus;</span>
                     <span class="posisi-value metric-figure text-warning-emphasis">Rp <?= number_format($biayaLain, 0, ',', '.') ?></span>
                 </div>
-                <div class="posisi-note">Iklan Ads + SDM (tanpa lembur) + Lain-lain</div>
+                <div class="posisi-note">Iklan Ads + SDM (tanpa lembur) + Administrasi + Lain-lain</div>
                 <button type="button"
                     class="btn btn-sm btn-outline-warning fw-semibold mt-2 d-inline-flex align-items-center gap-1"
                     data-bs-toggle="modal" data-bs-target="#modalDetailPengeluaran"
