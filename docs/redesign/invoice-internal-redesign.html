@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Invoice Internal — INT/202611/BYW</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0E2A47;
+    --navy-2:#14365C;
+    --teal:#0E9A8B;
+    --teal-dark:#0B7C6F;
+    --slate:#5B6B7E;
+    --ink:#16283C;
+    --muted:#66788C;
+    --line:#E3E9EF;
+    --line-soft:#EDF1F5;
+    --paper:#FFFFFF;
+    --page-bg:#E9EEF2;
+    --soft-bg:#F4F7F9;
+    --gold:#C49A3C;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --page-bg:#0B141F;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    background:var(--page-bg);
+    font-family:"Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+  /* ---------- Lembar ---------- */
+  .wrap{max-width:920px; margin:0 auto; padding:28px 20px 56px;}
+  .sheet{
+    background:var(--paper); color:var(--ink);
+    border-radius:14px;
+    box-shadow:0 1px 2px rgba(14,42,71,.06), 0 12px 40px rgba(14,42,71,.10);
+    padding:52px 56px 44px;
+  }
+  .sheet + .sheet{margin-top:28px}
+
+  /* Header perusahaan */
+  .doc-head{display:flex; justify-content:space-between; gap:24px; align-items:flex-start}
+  .brand-name{font-size:21px; font-weight:800; letter-spacing:.02em; color:var(--navy); margin:0}
+  .brand-name .accent{color:var(--teal)}
+  .brand-addr{margin:7px 0 0; font-size:12px; line-height:1.65; color:var(--muted); max-width:420px}
+  .doc-type{text-align:right; flex:none}
+  .doc-type .label{
+    display:inline-block; font-size:11px; font-weight:800; letter-spacing:.16em;
+    color:var(--teal-dark); background:#E7F5F2; border:1px solid #CBE9E4;
+    padding:6px 12px; border-radius:999px;
+  }
+  .doc-type .inv-no{margin-top:12px; font-size:13px; color:var(--muted)}
+  .doc-type .inv-no strong{display:block; font-size:17px; font-weight:800; color:var(--navy); letter-spacing:.01em; margin-top:2px; font-variant-numeric:tabular-nums}
+  .head-rule{height:3px; background:var(--navy); border-radius:2px; margin:26px 0 0; position:relative; overflow:hidden}
+  .head-rule::after{content:""; position:absolute; left:0; top:0; bottom:0; width:120px; background:var(--teal)}
+
+  /* Meta: ditagihkan + detail */
+  .meta{display:grid; grid-template-columns:1.25fr 1fr; gap:36px; margin-top:30px}
+  .meta h3, .section-title{
+    font-size:11px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:0 0 12px;
+  }
+  .billto-name{font-size:19px; font-weight:800; color:var(--navy); margin:0}
+  .billto-addr{margin:6px 0 0; font-size:13px; line-height:1.7; color:#3D4F63; max-width:340px}
+  .billto-tag{display:inline-block; margin-top:12px; font-size:12px; font-weight:600; color:var(--navy); background:var(--soft-bg); border:1px solid var(--line); padding:5px 10px; border-radius:8px}
+  .detail-table{width:100%; border-collapse:collapse; font-size:13px}
+  .detail-table tr + tr td{border-top:1px solid var(--line-soft)}
+  .detail-table td{padding:9px 0; vertical-align:top}
+  .detail-table td.k{color:var(--muted); width:46%}
+  .detail-table td.v{font-weight:700; color:var(--ink); text-align:right; font-variant-numeric:tabular-nums}
+
+  /* Rincian tagihan */
+  .section{margin-top:38px}
+  .items{border:1px solid var(--line); border-radius:12px; overflow:hidden}
+  .item-row{
+    display:grid; grid-template-columns:44px 1fr auto; gap:16px; align-items:center;
+    padding:18px 20px;
+  }
+  .item-row + .item-row{border-top:1px solid var(--line-soft)}
+  .item-num{
+    width:34px; height:34px; border-radius:9px; display:flex; align-items:center; justify-content:center;
+    background:var(--soft-bg); border:1px solid var(--line);
+    font-size:12.5px; font-weight:800; color:var(--navy); font-variant-numeric:tabular-nums;
+  }
+  .item-name{font-size:14.5px; font-weight:700; color:var(--ink); margin:0}
+  .item-note{font-size:12.5px; color:var(--muted); margin:3px 0 0}
+  .item-amount{font-size:15px; font-weight:800; color:var(--navy); font-variant-numeric:tabular-nums; white-space:nowrap}
+
+  /* Total */
+  .total-block{
+    margin-top:26px; background:var(--navy); border-radius:12px; color:#fff;
+    padding:24px 26px; display:flex; justify-content:space-between; align-items:center; gap:24px; flex-wrap:wrap;
+  }
+  .total-block .t-label{font-size:11px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#9FC6C0; margin:0}
+  .total-block .t-amount{font-size:30px; font-weight:800; letter-spacing:.01em; margin:5px 0 0; font-variant-numeric:tabular-nums; white-space:nowrap}
+  .total-block .t-terbilang{font-size:12.5px; font-style:italic; line-height:1.65; color:#C9D8E6; max-width:400px; margin:0}
+  .total-block .t-terbilang b{color:#fff; font-weight:700}
+
+  /* Pembayaran + catatan */
+  .pay-grid{display:grid; grid-template-columns:1fr 1fr; gap:36px; margin-top:34px}
+  .bank-card{border:1px solid var(--line); border-radius:12px; padding:18px 20px; background:var(--soft-bg)}
+  .bank-card .bank{font-size:11px; font-weight:800; letter-spacing:.12em; color:var(--teal-dark)}
+  .bank-card .acc{font-size:21px; font-weight:800; color:var(--navy); letter-spacing:.06em; margin:6px 0 3px; font-variant-numeric:tabular-nums}
+  .bank-card .acc-name{font-size:12.5px; color:var(--muted)}
+  .note-text{font-size:13px; line-height:1.75; color:#3D4F63; margin:0}
+
+  /* Tanda tangan */
+  .signatures{display:grid; grid-template-columns:1fr 1fr; gap:36px; margin-top:46px}
+  .sig .role{font-size:11px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:0}
+  .sig .space{height:64px}
+  .sig .name{font-size:14px; font-weight:800; color:var(--navy); margin:0; padding-top:10px; border-top:1.5px solid var(--navy); display:inline-block; min-width:190px}
+
+  .doc-foot{
+    margin-top:40px; padding-top:16px; border-top:1px solid var(--line-soft);
+    display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap;
+    font-size:11.5px; color:#93A3B4;
+  }
+  .doc-foot .fno{font-variant-numeric:tabular-nums; font-weight:600}
+
+  /* ---------- Lampiran ---------- */
+  .appendix-head{display:flex; justify-content:space-between; align-items:flex-start; gap:20px; flex-wrap:wrap}
+  .appendix-head .label{
+    display:inline-block; font-size:11px; font-weight:800; letter-spacing:.16em;
+    color:var(--navy); background:var(--soft-bg); border:1px solid var(--line);
+    padding:6px 12px; border-radius:999px;
+  }
+  .appendix-title{font-size:20px; font-weight:800; color:var(--navy); margin:14px 0 0}
+  .appendix-sub{font-size:13px; color:var(--muted); margin:5px 0 0}
+  .appendix-ref{text-align:right; font-size:12.5px; color:var(--muted)}
+  .appendix-ref strong{display:block; font-size:14px; color:var(--navy); font-variant-numeric:tabular-nums; margin-top:2px}
+
+  .table-block{margin-top:32px}
+  .table-block-head{display:flex; justify-content:space-between; align-items:baseline; gap:16px; flex-wrap:wrap; margin-bottom:12px}
+  .table-block-head h3{font-size:15px; font-weight:800; color:var(--navy); margin:0}
+  .table-block-head span{font-size:12.5px; color:var(--muted)}
+  .table-scroll{overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:12px}
+  table.data{width:100%; border-collapse:collapse; font-size:13px; min-width:640px}
+  table.data th{
+    text-align:right; font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase;
+    color:var(--muted); background:var(--soft-bg); padding:12px 16px; white-space:nowrap;
+    border-bottom:1px solid var(--line);
+  }
+  table.data th:first-child{text-align:left}
+  table.data td{padding:13px 16px; text-align:right; font-variant-numeric:tabular-nums; color:#2A3E55; white-space:nowrap}
+  table.data td:first-child{text-align:left; font-weight:600; color:var(--ink); white-space:normal; min-width:170px}
+  table.data tbody tr + tr td{border-top:1px solid var(--line-soft)}
+  table.data td.total-cell{font-weight:800; color:var(--navy)}
+  table.data tfoot td{
+    background:#EFF4F8; border-top:2px solid var(--navy);
+    font-weight:800; color:var(--navy); padding:14px 16px;
+  }
+  table.data tfoot td:first-child{color:var(--navy)}
+  .dash{color:#B3C0CE}
+
+  .appendix-note{
+    margin-top:28px; background:var(--soft-bg); border:1px solid var(--line); border-radius:12px; padding:16px 20px;
+    font-size:12.5px; line-height:1.75; color:#3D4F63;
+  }
+  .appendix-note strong{color:var(--navy)}
+
+  /* ---------- Responsif ---------- */
+  @media (max-width:680px){
+    .wrap{padding:16px 12px 40px}
+    .sheet{padding:30px 22px 30px; border-radius:12px}
+    .doc-head{flex-direction:column; gap:16px}
+    .doc-type{text-align:left}
+    .meta{grid-template-columns:1fr; gap:24px}
+    .pay-grid{grid-template-columns:1fr; gap:24px}
+    .signatures{gap:24px}
+    .item-row{grid-template-columns:38px 1fr; padding:16px}
+    .item-amount{grid-column:2; font-size:16px}
+    .total-block{padding:20px}
+    .total-block .t-amount{font-size:25px}
+  }
+
+  /* ---------- Cetak ---------- */
+  @page{ size:A4; margin:14mm 12mm; }
+  @media print{
+    *{ -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
+    body{background:#fff}
+    .wrap{max-width:none; padding:0}
+    .sheet{box-shadow:none; border-radius:0; padding:6mm 4mm}
+    .sheet + .sheet{margin-top:0}
+    .appendix-sheet{break-before:page; page-break-before:always}
+    .table-scroll{overflow:visible}
+    .item-row, .total-block, .bank-card, .appendix-note, .table-block{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+
+  <div class="wrap">
+
+    <!-- ============ LEMBAR 1: INVOICE ============ -->
+    <article class="sheet" aria-label="Invoice internal INT/202611/BYW">
+      <header class="doc-head">
+        <div>
+          <h1 class="brand-name">CV. ICLEAR <span class="accent">DIGITAL SOLUSI</span></h1>
+          <p class="brand-addr">Jl. Hos Cokroaminoto No.06, Kanigaran, Kec. Kanigaran,<br>Kota Probolinggo, Jawa Timur 67213 · Telp. 085183270910</p>
+        </div>
+        <div class="doc-type">
+          <span class="label">TAGIHAN INTERNAL</span>
+          <p class="inv-no">Invoice No.<strong>INT/202611/BYW</strong></p>
+        </div>
+      </header>
+      <div class="head-rule" aria-hidden="true"></div>
+
+      <section class="meta">
+        <div>
+          <h3>Ditagihkan Kepada</h3>
+          <p class="billto-name">ICLEAR Banyuwangi</p>
+          <p class="billto-addr">Jl. Kepiting No.A10, Tukang Kayu, iclear.banyuwangi, Banyuwangi</p>
+        </div>
+        <div>
+          <h3>Detail Invoice</h3>
+          <table class="detail-table">
+            <tr><td class="k">Periode</td><td class="v">November 2026</td></tr>
+            <tr><td class="k">Tanggal invoice</td><td class="v">30 November 2026</td></tr>
+            <tr><td class="k">Komponen tagihan</td><td class="v">3 komponen</td></tr>
+          </table>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">Rincian Tagihan</h2>
+        <div class="items">
+          <div class="item-row">
+            <span class="item-num">01</span>
+            <div>
+              <p class="item-name">Royalti Perusahaan</p>
+            </div>
+            <span class="item-amount">Rp 2.698.397</span>
+          </div>
+          <div class="item-row">
+            <span class="item-num">02</span>
+            <div>
+              <p class="item-name">Gaji Karyawan Cabang</p>
+              <p class="item-note">Rincian per karyawan di halaman berikutnya.</p>
+            </div>
+            <span class="item-amount">Rp 9.011.571</span>
+          </div>
+          <div class="item-row">
+            <span class="item-num">03</span>
+            <div>
+              <p class="item-name">Gaji Head Office</p>
+              <p class="item-note">Rincian per karyawan di halaman berikutnya.</p>
+            </div>
+            <span class="item-amount">Rp 6.659.767</span>
+          </div>
+        </div>
+
+        <div class="total-block">
+          <div>
+            <p class="t-label">Total Tagihan</p>
+            <p class="t-amount">Rp 18.369.735</p>
+          </div>
+          <p class="t-terbilang"><b>Terbilang:</b> Delapan Belas Juta Tiga Ratus Enam Puluh Sembilan Ribu Tujuh Ratus Tiga Puluh Lima Rupiah</p>
+        </div>
+      </section>
+
+      <section class="pay-grid">
+        <div>
+          <h3 class="section-title">Pembayaran</h3>
+          <div class="bank-card">
+            <span class="bank">BCA · TRANSFER BANK</span>
+            <p class="acc">039-377-8773</p>
+            <p class="acc-name">a.n. ICLEAR DIGITAL SOLUSI CV</p>
+          </div>
+        </div>
+        <div>
+          <h3 class="section-title">Catatan</h3>
+          <p class="note-text">Invoice ini merupakan tagihan internal untuk keperluan operasional dan pengelolaan cabang.</p>
+        </div>
+      </section>
+
+      <section class="signatures">
+        <div class="sig">
+          <p class="role">Finance</p>
+          <div class="space"></div>
+          <p class="name">Ira Kurniawati</p>
+        </div>
+        <div class="sig">
+          <p class="role">Manager</p>
+          <div class="space"></div>
+          <p class="name">Nurul Huda</p>
+        </div>
+      </section>
+
+      <footer class="doc-foot">
+        <span>Dokumen ini dibuat otomatis oleh ERP iClear.</span>
+        <span class="fno">INT/202611/BYW</span>
+      </footer>
+    </article>
+
+    <!-- ============ LEMBAR 2: LAMPIRAN ============ -->
+    <article class="sheet appendix-sheet" aria-label="Lampiran rincian gaji INT/202611/BYW">
+      <header class="appendix-head">
+        <div>
+          <span class="label">LAMPIRAN INVOICE</span>
+          <h2 class="appendix-title">Rincian Gaji</h2>
+          <p class="appendix-sub">November 2026 · ICLEAR Banyuwangi</p>
+        </div>
+        <p class="appendix-ref">Rincian Gaji No.<strong>INT/202611/BYW</strong></p>
+      </header>
+      <div class="head-rule" aria-hidden="true"></div>
+
+      <section class="table-block">
+        <div class="table-block-head">
+          <h3>Rincian Gaji Karyawan Cabang</h3>
+          <span>3 karyawan · Total Rp 9.011.571</span>
+        </div>
+        <div class="table-scroll">
+          <table class="data">
+            <thead>
+              <tr>
+                <th scope="col">Karyawan</th>
+                <th scope="col">Gaji Pokok</th>
+                <th scope="col">Tunj. Kinerja</th>
+                <th scope="col">Tunj. Absensi</th>
+                <th scope="col">Insentif</th>
+                <th scope="col">Lembur</th>
+                <th scope="col">Jumlah</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Anggun Cahya Namira</td>
+                <td>1.500.000</td><td>219.575</td><td>160.625</td><td>840.477</td><td><span class="dash">–</span></td>
+                <td class="total-cell">2.720.677</td>
+              </tr>
+              <tr>
+                <td>Arya Iqhfirlana</td>
+                <td>1.500.000</td><td>806.140</td><td>243.700</td><td>840.477</td><td>105.000</td>
+                <td class="total-cell">3.495.317</td>
+              </tr>
+              <tr>
+                <td>Muhammad Adji Purnomo</td>
+                <td>1.500.000</td><td>212.500</td><td>137.600</td><td>840.477</td><td>105.000</td>
+                <td class="total-cell">2.795.577</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>Jumlah</td>
+                <td>4.500.000</td><td>1.238.215</td><td>541.925</td><td>2.521.431</td><td>210.000</td>
+                <td>9.011.571</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+
+      <section class="table-block">
+        <div class="table-block-head">
+          <h3>Rincian Gaji Head Office</h3>
+          <span>6 karyawan · Total Rp 6.659.767</span>
+        </div>
+        <div class="table-scroll">
+          <table class="data">
+            <thead>
+              <tr>
+                <th scope="col">Karyawan</th>
+                <th scope="col">Gaji Pokok</th>
+                <th scope="col">Tunj. Kinerja</th>
+                <th scope="col">Tunj. Absensi</th>
+                <th scope="col">Insentif</th>
+                <th scope="col">Jumlah</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Nurul Huda</td>
+                <td>375.000</td><td>466.537</td><td>58.919</td><td>331.934</td>
+                <td class="total-cell">1.232.390</td>
+              </tr>
+              <tr>
+                <td>Ira Kurniawati</td>
+                <td>375.000</td><td>260.594</td><td>61.456</td><td>331.934</td>
+                <td class="total-cell">1.028.984</td>
+              </tr>
+              <tr>
+                <td>Mario Reza Pratama</td>
+                <td>500.000</td><td>442.450</td><td>69.750</td><td>442.579</td>
+                <td class="total-cell">1.454.779</td>
+              </tr>
+              <tr>
+                <td>Muhammad Misbah Fathoni</td>
+                <td>375.000</td><td>336.450</td><td>20.656</td><td>331.934</td>
+                <td class="total-cell">1.064.040</td>
+              </tr>
+              <tr>
+                <td>Muhammad Fachri Maulana Ishaq</td>
+                <td>375.000</td><td>165.731</td><td>50.625</td><td>331.934</td>
+                <td class="total-cell">923.290</td>
+              </tr>
+              <tr>
+                <td>Syahroni Bawafi</td>
+                <td>375.000</td><td>187.500</td><td>61.850</td><td>331.934</td>
+                <td class="total-cell">956.284</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>Jumlah</td>
+                <td>2.375.000</td><td>1.859.262</td><td>323.256</td><td>2.102.249</td>
+                <td>6.659.767</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+
+      <div class="appendix-note">
+        <strong>Catatan:</strong> Nominal aktual menggantikan perkiraan karyawan yang sudah dibayar; bonus dan potongan payroll tampil sebagai kolom tersendiri, sisa selisih menjadi Penyesuaian payroll. Karyawan lain tetap perkiraan. Jumlah adalah beban gaji yang ditagihkan ke unit ini.
+      </div>
+
+      <footer class="doc-foot">
+        <span>Dokumen ini dibuat otomatis oleh ERP iClear.</span>
+        <span class="fno">INT/202611/BYW</span>
+      </footer>
+    </article>
+
+  </div>
+
+</body>
+</html>

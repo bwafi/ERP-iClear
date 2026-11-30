@@ -27,621 +27,962 @@ $total           = $rincianGaji ? $gajiCabangTotal + $hoTotal : $royalti + $gaji
 $rp = static function ($angka): string {
     return 'Rp ' . number_format((int) $angka, 0, ',', '.');
 };
+
+// Alamat penerbit dipisah sebelum "Kota ..." agar tidak menyisakan satu kata
+// di baris terakhir. Isi tetap berasal dari konfigurasi.
+$alamatUsaha = (string) ($alamat_usaha ?? '');
+$alamatUsahaHtml = nl2br(esc(str_replace(', Kota ', ",\nKota ", $alamatUsaha)));
+
+$gajiCabang  = is_array($gaji_cabang ?? null) ? $gaji_cabang : [];
+$hoEmployees = is_array($ho_employees ?? null) ? $ho_employees : [];
+$adaRincian  = $gajiCabang !== [] || $hoEmployees !== [];
+$jumlahCabang = count($gajiCabang);
+$jumlahHo     = count($hoEmployees);
+
+// Wordmark mengikuti referensi: dua kata terakhir memakai aksen teal.
+$namaUsaha = trim((string) ($nama_usaha ?? 'CV. ICLEAR DIGITAL SOLUSI'));
+$kataUsaha = preg_split('/\s+/', $namaUsaha) ?: [];
+$brandUtama = $namaUsaha;
+$brandAksen = '';
+if (count($kataUsaha) >= 3) {
+    $brandUtama = implode(' ', array_slice($kataUsaha, 0, -2));
+    $brandAksen = implode(' ', array_slice($kataUsaha, -2));
+}
+
+$catatanRincian = 'Nominal aktual menggantikan perkiraan karyawan yang sudah dibayar; '
+    . 'bonus dan potongan payroll tampil sebagai kolom tersendiri, sisa selisih '
+    . 'menjadi Penyesuaian payroll. Karyawan lain tetap perkiraan. ';
+$catatanRincian .= $rincianGaji
+    ? 'Jumlah adalah beban gaji unit ini ditambah bagian gaji Head Office.'
+    : 'Jumlah adalah beban gaji yang ditagihkan ke unit ini.';
 ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Invoice Internal</title>
+    <title><?= $rincianGaji ? 'Rincian Gaji' : 'Invoice Internal' ?></title>
     <style>
-        body {
-            font-family: 'dejavusanscondensed', Helvetica, Arial, sans-serif;
-            font-size: 9.5pt;
-            color: #102a43;
-            margin: 0;
+        @page {
+            /* A4 = 210mm x 297mm. mPDF salah menghitung lebar tabel bila
+               memakai kata kunci "A4", jadi ukuran eksplisit dipakai. */
+            size: 210mm 297mm;
+            margin: 14mm 12mm;
         }
-        table {
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #ffffff;
+            font-family: 'dejavusanscondensed', Helvetica, Arial, sans-serif;
+            font-size: 9pt;
+            line-height: 1.5;
+            color: #16283c;
+        }
+
+        .sheet {
+            background: #ffffff;
+        }
+
+        /* ---------- Masthead ---------- */
+        .doc-head {
             width: 100%;
             border-collapse: collapse;
         }
-        .muted {
-            color: #5b6672;
-        }
-
-        /* Masthead */
-        .masthead td {
+        .doc-head td {
             vertical-align: top;
             padding: 0;
+        }
+        .doc-head-left {
+            width: 62%;
+            padding-right: 8mm;
+        }
+        .doc-head-right {
+            width: 38%;
+            text-align: right;
         }
         .brand-name {
-            font-family: 'dejavusanscondensed', Helvetica, Arial, sans-serif;
-            font-size: 14pt;
+            margin: 0;
+            font-family: 'dejavusans', Helvetica, Arial, sans-serif;
+            font-size: 15.5pt;
             font-weight: bold;
             letter-spacing: .01em;
-            color: #0f2a43;
+            color: #0e2a47;
         }
-        .brand-meta {
-            margin-top: 4px;
+        .brand-accent {
+            color: #0e9a8b;
+        }
+        .brand-addr {
+            margin-top: 2mm;
             font-size: 8pt;
-            line-height: 1.5;
-            color: #5b6672;
+            line-height: 1.55;
+            color: #66788c;
         }
-        .doc {
-            text-align: right;
-        }
-        .doc-kicker {
-            font-size: 7pt;
+        .doc-label,
+        .appendix-label {
+            display: inline-block;
+            padding: 1.5mm 3mm;
+            border: 1px solid #cbe9e4;
+            border-radius: 4mm;
+            background: #e7f5f2;
+            font-size: 7.5pt;
             font-weight: bold;
-            letter-spacing: .16em;
+            letter-spacing: .14em;
             text-transform: uppercase;
-            color: #5b6672;
+            color: #0b7c6f;
+        }
+        .appendix-label {
+            border-color: #e3e9ef;
+            background: #f4f7f9;
+            color: #0e2a47;
         }
         .doc-title {
-            margin-top: 2px;
-            font-family: 'dejavusanscondensed', Helvetica, Arial, sans-serif;
-            font-size: 27pt;
-            line-height: .95;
-            color: #0f2a43;
+            margin-top: 2.5mm;
+            font-family: 'dejavusans', Helvetica, Arial, sans-serif;
+            font-size: 17pt;
+            font-weight: bold;
+            line-height: 1.1;
+            color: #0e2a47;
         }
-        .doc-no {
-            margin-top: 5px;
-            font-size: 8.5pt;
-            color: #102a43;
+        .inv-no {
+            margin-top: 2mm;
+            font-size: 8pt;
+            color: #66788c;
         }
-        .masthead-rule {
-            margin-top: 14px;
-            border-top: 2px solid #0f2a43;
+        .inv-no strong {
+            display: block;
+            margin-top: .5mm;
+            font-size: 11pt;
+            font-weight: bold;
+            color: #0e2a47;
         }
 
-        /* Billed-to and document meta */
-        .lede {
-            margin-top: 14px;
+        /* ---------- Head rule ---------- */
+        .head-rule {
+            width: 100%;
+            margin-top: 4.5mm;
+            border-collapse: collapse;
         }
-        .lede td {
+        .head-rule td {
+            height: 1.2mm;
+            padding: 0;
+            font-size: 1px;
+            line-height: 1.2mm;
+        }
+        .head-rule-accent {
+            width: 32mm;
+            background: #0e9a8b;
+        }
+        .head-rule-rest {
+            background: #0e2a47;
+        }
+
+        /* ---------- Meta ---------- */
+        .meta {
+            width: 100%;
+            margin-top: 7mm;
+            border-collapse: collapse;
+        }
+        .meta td {
             vertical-align: top;
             padding: 0;
         }
-        .lede .billed {
-            width: 58%;
-            padding-right: 18px;
+        .meta-left {
+            width: 56%;
+            padding-right: 10mm;
         }
-        .lede .meta {
-            width: 42%;
+        .meta-right {
+            width: 44%;
         }
-        .eyebrow {
-            font-size: 7pt;
-            font-weight: bold;
-            letter-spacing: .14em;
-            text-transform: uppercase;
-            color: #5b6672;
-        }
-        .unit-name {
-            margin-top: 5px;
-            font-size: 13pt;
-            font-weight: bold;
-            color: #0f2a43;
-        }
-        .unit-addr {
-            margin-top: 3px;
-            font-size: 8.5pt;
-            line-height: 1.5;
-            color: #5b6672;
-        }
-        .meta table td {
-            padding: 2.5px 0;
-            font-size: 8.5pt;
-            vertical-align: top;
-        }
-        .meta .k {
-            width: 36%;
-            color: #5b6672;
-        }
-        .meta .v {
-            text-align: right;
-            color: #102a43;
-        }
-
-        /* Section head */
-        .section {
-            margin-top: 22px;
-            padding-bottom: 6px;
-            border-bottom: 1px solid #cfd8e3;
-        }
-        .section td {
-            vertical-align: bottom;
-            padding: 0;
-        }
+        .eyebrow,
         .section-title {
-            font-size: 8pt;
+            margin: 0 0 2.5mm;
+            font-size: 7.5pt;
             font-weight: bold;
-            letter-spacing: .14em;
+            letter-spacing: .13em;
             text-transform: uppercase;
-            color: #0f2a43;
+            color: #66788c;
         }
-        .section-note {
+        .billto-name {
+            margin: 0;
+            font-family: 'dejavusans', Helvetica, Arial, sans-serif;
+            font-size: 14pt;
+            font-weight: bold;
+            color: #0e2a47;
+        }
+        .billto-addr {
+            margin-top: 1.5mm;
+            font-size: 9pt;
+            line-height: 1.6;
+            color: #3d4f63;
+        }
+        .detail-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 9pt;
+        }
+        .detail-table td {
+            padding: 2mm 0;
+            vertical-align: top;
+        }
+        .detail-table tr.detail-sep td {
+            border-top: 1px solid #edf1f5;
+        }
+        .detail-table td.k {
+            width: 48%;
+            color: #66788c;
+        }
+        .detail-table td.v {
             text-align: right;
-            font-size: 8pt;
-            color: #5b6672;
+            font-weight: bold;
+            color: #16283c;
         }
 
-        /* Items */
-        .items {
-            margin-top: 0;
-            table-layout: fixed;
+        /* ---------- Items ---------- */
+        .section-title {
+            margin-top: 8mm;
+            margin-bottom: 3mm;
         }
-        .items thead th {
-            padding: 7px 4px;
-            font-size: 7pt;
+        .items {
+            border: 1px solid #e3e9ef;
+            border-radius: 3mm;
+        }
+        .item-row {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .item-row td {
+            padding: 4mm 4.5mm;
+            vertical-align: middle;
+        }
+        .item-row.item-row-sep td {
+            border-top: 1px solid #edf1f5;
+        }
+        .item-num-cell {
+            width: 12mm;
+        }
+        .item-num {
+            width: 8.5mm;
+            height: 8.5mm;
+            line-height: 8.5mm;
+            text-align: center;
+            border: 1px solid #e3e9ef;
+            border-radius: 2mm;
+            background: #f4f7f9;
+            font-size: 8pt;
+            font-weight: bold;
+            color: #0e2a47;
+        }
+        .item-name {
+            margin: 0;
+            font-size: 10pt;
+            font-weight: bold;
+            color: #16283c;
+        }
+        .item-note {
+            margin: 1mm 0 0;
+            font-size: 8.5pt;
+            color: #66788c;
+        }
+        .item-amount {
+            width: 42mm;
+            text-align: right;
+            white-space: nowrap;
+            font-size: 10.5pt;
+            font-weight: bold;
+            color: #0e2a47;
+        }
+
+        /* ---------- Total ---------- */
+        .total-block {
+            margin-top: 6mm;
+            padding: 5mm 6.5mm;
+            border-radius: 3mm;
+            background: #0e2a47;
+            color: #ffffff;
+            page-break-inside: avoid;
+        }
+        .total-inner {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .total-inner td {
+            vertical-align: middle;
+            padding: 0;
+        }
+        .total-left {
+            width: 45%;
+            padding-right: 6mm;
+        }
+        .total-right {
+            width: 55%;
+        }
+        .total-label {
+            margin: 0;
+            font-size: 7.5pt;
+            font-weight: bold;
+            letter-spacing: .13em;
+            text-transform: uppercase;
+            color: #9fc6c0;
+        }
+        .total-amount {
+            margin: 1.5mm 0 0;
+            font-family: 'dejavusans', Helvetica, Arial, sans-serif;
+            font-size: 21pt;
+            font-weight: bold;
+            white-space: nowrap;
+            color: #ffffff;
+        }
+        .terbilang {
+            margin: 0;
+            font-size: 8.5pt;
+            font-style: italic;
+            line-height: 1.6;
+            color: #c9d8e6;
+        }
+        .terbilang b {
+            color: #ffffff;
+            font-weight: bold;
+        }
+
+        /* ---------- Payment + notes ---------- */
+        .pay-grid {
+            width: 100%;
+            margin-top: 7mm;
+            border-collapse: collapse;
+        }
+        .pay-grid td {
+            vertical-align: top;
+            padding: 0;
+        }
+        .pay-left {
+            width: 48%;
+            padding-right: 10mm;
+        }
+        .pay-right {
+            width: 52%;
+        }
+        .bank-card {
+            padding: 4mm 4.5mm;
+            border: 1px solid #e3e9ef;
+            border-radius: 2.5mm;
+            background: #f4f7f9;
+            page-break-inside: avoid;
+        }
+        .bank-name {
+            font-size: 7.5pt;
             font-weight: bold;
             letter-spacing: .1em;
             text-transform: uppercase;
-            text-align: left;
-            color: #5b6672;
-            border-bottom: 1px solid #cfd8e3;
+            color: #0b7c6f;
         }
-        .items tbody td {
-            padding: 12px 4px;
-            vertical-align: top;
-            border-bottom: 1px solid #e3e8ee;
+        .bank-acc {
+            margin-top: 1.5mm;
+            font-family: 'dejavusans', Helvetica, Arial, sans-serif;
+            font-size: 14pt;
+            font-weight: bold;
+            letter-spacing: .04em;
+            color: #0e2a47;
+        }
+        .bank-owner {
+            margin-top: 1mm;
+            font-size: 8.5pt;
+            color: #66788c;
+        }
+        .note-text {
+            margin: 0;
+            font-size: 9pt;
+            line-height: 1.65;
+            color: #3d4f63;
+        }
+
+        /* ---------- Signatures ---------- */
+        .signatures {
+            width: 100%;
+            margin-top: 8mm;
+            border-collapse: collapse;
             page-break-inside: avoid;
         }
-        .items .no {
-            width: 6%;
-            font-size: 8pt;
-            color: #5b6672;
+        .signatures td {
+            vertical-align: top;
+            padding: 0;
         }
-        .items .comp {
-            width: 25%;
-            font-size: 10pt;
-            font-weight: bold;
-            color: #102a43;
+        .sig {
+            width: 45%;
         }
-        .items .desc {
-            width: 47%;
-            color: #5b6672;
-            line-height: 1.5;
-            font-size: 8.5pt;
+        .sig-gap {
+            width: 10%;
         }
-        .items .col-desc {
-            width: 47%;
-        }
-        .items .amt {
-            width: 22%;
-            text-align: right;
-            white-space: nowrap;
-            font-size: 10.5pt;
-            font-weight: bold;
-            color: #0f2a43;
-        }
-
-        /* Lampiran rincian gaji (halaman 2) */
-        .gaji-matrix {
-            margin-top: 12px;
-        }
-        .gaji-matrix th {
+        .sig-role {
+            margin: 0;
             font-size: 7.5pt;
             font-weight: bold;
-            color: #5b6672;
-            text-align: right;
-            padding: 7px 5px;
-            border-bottom: 1px solid #0f2a43;
-        }
-        .gaji-matrix td {
-            font-size: 8pt;
-            text-align: right;
-            padding: 6px 5px;
-            border-bottom: 1px solid #e3e8ee;
-            white-space: nowrap;
-            color: #102a43;
-        }
-        .gaji-matrix .col-nama,
-        .gaji-matrix .col-jumlah {
-            text-align: left;
-        }
-        .gaji-matrix .col-jumlah {
-            text-align: right;
-            font-weight: bold;
-        }
-        .gaji-matrix td.col-nama {
-            white-space: normal;
-            font-weight: bold;
-        }
-        .gaji-matrix tfoot td {
-            border-top: 2px solid #0f2a43;
-            border-bottom: none;
-            font-weight: bold;
-            color: #0f2a43;
-        }
-        .gaji-matrix .nol {
-            color: #b0b8c1;
-        }
-        .gaji-note {
-            margin-top: 10px;
-            font-size: 7.5pt;
-            line-height: 1.55;
-            color: #5b6672;
-        }
-        .empty-note {
-            color: #5b6672;
-        }
-
-        /* Total */
-        .total {
-            margin-top: 4px;
-            border-top: 2px solid #0f2a43;
-            padding-top: 10px;
-        }
-        .total td {
-            vertical-align: top;
-            padding: 0;
-        }
-        .total .words {
-            width: 58%;
-            padding-right: 18px;
-            font-size: 8.5pt;
-            line-height: 1.55;
-            color: #5b6672;
-        }
-        .total .words strong {
-            color: #102a43;
-        }
-        .total .sum {
-            width: 42%;
-            text-align: right;
-        }
-        .total .sum-label {
-            font-size: 7pt;
-            font-weight: bold;
-            letter-spacing: .14em;
+            letter-spacing: .13em;
             text-transform: uppercase;
-            color: #5b6672;
-        }
-        .total .sum-value {
-            margin-top: 2px;
-            font-size: 17pt;
-            font-weight: bold;
-            color: #0f2a43;
-        }
-
-        /* Payment */
-        .pay {
-            margin-top: 24px;
-        }
-        .pay td {
-            vertical-align: top;
-            padding: 0;
-        }
-        .pay .pay-label {
-            width: 22%;
-            font-size: 7pt;
-            font-weight: bold;
-            letter-spacing: .14em;
-            text-transform: uppercase;
-            color: #5b6672;
-            padding-top: 3px;
-        }
-        .pay .bank-name {
-            font-size: 10pt;
-            font-weight: bold;
-            color: #0f2a43;
-        }
-        .pay .bank-account {
-            margin-top: 2px;
-            font-size: 10.5pt;
-            color: #102a43;
-        }
-        .pay .bank-owner {
-            margin-top: 2px;
-            font-size: 8.5pt;
-            color: #5b6672;
-        }
-        .note {
-            margin-top: 12px;
-            padding-top: 10px;
-            border-top: 1px solid #e3e8ee;
-            font-size: 8pt;
-            line-height: 1.55;
-            color: #5b6672;
-        }
-
-        /* Signatures */
-        .sign {
-            width: 100%;
-            margin-top: 34px;
-            border-collapse: collapse;
-        }
-        .sign-cell {
-            width: 60mm;
-            vertical-align: top;
-            padding: 0;
-        }
-        .sign-gap {
-            width: 30mm;
-        }
-        .sign-role {
-            font-size: 7pt;
-            font-weight: bold;
-            letter-spacing: .14em;
-            text-transform: uppercase;
-            color: #5b6672;
+            color: #66788c;
         }
         .sign-line {
             width: 100%;
+            margin-top: 2mm;
             border-collapse: collapse;
         }
         .sign-line-cell {
-            height: 40px;
-            border-bottom: 1px solid #7b8794;
+            height: 12mm;
             padding: 0;
-            font-size: 8.5pt;
+            border-bottom: 1px solid #0e2a47;
+            font-size: 1px;
         }
         .sign-name {
-            margin-top: 4px;
-            font-size: 8.5pt;
-            color: #102a43;
+            margin-top: 1.5mm;
+            font-size: 9.5pt;
+            font-weight: bold;
+            color: #0e2a47;
         }
 
-        .foot {
-            margin-top: 22px;
-            padding-top: 8px;
-            border-top: 1px solid #e3e8ee;
-            font-size: 7pt;
-            color: #5b6672;
+        /* ---------- Appendix ---------- */
+        .appendix-head {
+            width: 100%;
+            border-collapse: collapse;
         }
-        .foot .right {
+        .appendix-head td {
+            vertical-align: top;
+            padding: 0;
+        }
+        .appendix-head-left {
+            width: 65%;
+            padding-right: 8mm;
+        }
+        .appendix-head-right {
+            width: 35%;
             text-align: right;
+        }
+        .appendix-title {
+            margin: 3mm 0 0;
+            font-family: 'dejavusans', Helvetica, Arial, sans-serif;
+            font-size: 15pt;
+            font-weight: bold;
+            color: #0e2a47;
+        }
+        .appendix-sub {
+            margin: 1mm 0 0;
+            font-size: 9pt;
+            color: #66788c;
+        }
+        .appendix-ref {
+            margin: 0;
+            font-size: 8.5pt;
+            color: #66788c;
+        }
+        .appendix-ref strong {
+            display: block;
+            margin-top: .5mm;
+            font-size: 10pt;
+            color: #0e2a47;
+        }
+        .table-block {
+            margin-top: 7mm;
+        }
+        .table-block-head {
+            width: 100%;
+            margin-bottom: 2.5mm;
+            border-collapse: collapse;
+        }
+        .table-block-head td {
+            vertical-align: baseline;
+            padding: 0;
+        }
+        .table-block-title {
+            font-family: 'dejavusans', Helvetica, Arial, sans-serif;
+            font-size: 10.5pt;
+            font-weight: bold;
+            color: #0e2a47;
+        }
+        .table-block-meta {
+            text-align: right;
+            font-size: 8.5pt;
+            color: #66788c;
+        }
+        .table-card {
+            border: 1px solid #e3e9ef;
+            border-radius: 2.5mm;
+        }
+
+        /* Matriks rincian gaji */
+        .gaji-matrix {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 8.5pt;
+        }
+        .gaji-matrix th {
+            padding: 3mm 1.6mm;
+            border-bottom: 1px solid #e3e9ef;
+            background: #f4f7f9;
+            text-align: right;
+            font-size: 7.5pt;
+            font-weight: bold;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+            color: #66788c;
+        }
+        .gaji-matrix th.col-nama {
+            text-align: left;
+        }
+        .gaji-matrix th.col-jumlah {
+            text-align: right;
+        }
+        .gaji-matrix td {
+            padding: 2.8mm 1.6mm;
+            border-bottom: 1px solid #edf1f5;
+            text-align: right;
+            white-space: nowrap;
+            color: #2a3e55;
+        }
+        .gaji-matrix td.col-nama {
+            text-align: left;
+            white-space: normal;
+            font-weight: bold;
+            color: #16283c;
+        }
+        .gaji-matrix td.col-jumlah {
+            text-align: right;
+            font-weight: bold;
+            color: #0e2a47;
+        }
+        .gaji-matrix tfoot td {
+            padding: 3.2mm 1.6mm;
+            border-top: 2px solid #0e2a47;
+            border-bottom: none;
+            background: #eff4f8;
+            font-weight: bold;
+            color: #0e2a47;
+        }
+        .gaji-matrix .nol {
+            color: #b3c0ce;
+        }
+
+        /* Rincian gaji unit pribadi memuat total + tanda tangan di halaman
+           yang sama, jadi matriksnya dibuat sedikit lebih rapat. */
+        .rincian-sheet .gaji-matrix {
+            font-size: 8pt;
+        }
+        .rincian-sheet .gaji-matrix th {
+            padding: 2.5mm 1.6mm;
+            font-size: 7pt;
+        }
+        .rincian-sheet .gaji-matrix td {
+            padding: 2.2mm 1.6mm;
+        }
+        .rincian-sheet .gaji-matrix tfoot td {
+            padding: 2.6mm 1.6mm;
+        }
+
+        .appendix-note {
+            margin-top: 6mm;
+            padding: 3.5mm 4.5mm;
+            border: 1px solid #e3e9ef;
+            border-radius: 2.5mm;
+            background: #f4f7f9;
+            font-size: 8.5pt;
+            line-height: 1.65;
+            color: #3d4f63;
+            page-break-inside: avoid;
+        }
+        .appendix-note strong {
+            color: #0e2a47;
+        }
+
+        /* ---------- Footer ---------- */
+        .doc-foot {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .doc-foot td {
+            padding: 2.5mm 0 0;
+            border-top: 1px solid #edf1f5;
+            vertical-align: top;
+            font-size: 7.5pt;
+            color: #93a3b4;
+        }
+        .doc-foot td.right {
+            text-align: right;
+        }
+        .doc-foot td.fno {
+            font-weight: bold;
+        }
+
+        /* ---------- Print ---------- */
+        @media print {
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            body {
+                background: #ffffff;
+            }
+            .item-row,
+            .total-block,
+            .bank-card,
+            .appendix-note,
+            .signatures {
+                page-break-inside: avoid;
+            }
         }
     </style>
 </head>
 <body>
-    <table class="masthead">
-        <tr>
-            <td>
-                <div class="brand-name"><?= esc($nama_usaha ?? 'CV. ICLEAR DIGITAL SOLUSI') ?></div>
-                <div class="brand-meta">
-                    <?= esc($alamat_usaha ?? '') ?>
-                    <?php if (!empty($telp_usaha)): ?>
-                        <br>Telp. <?= esc($telp_usaha) ?>
-                    <?php endif; ?>
-                </div>
-            </td>
-            <td class="doc">
-                <div class="doc-kicker"><?= $rincianGaji ? 'Dokumen Internal' : 'Tagihan Internal' ?></div>
-                <div class="doc-title"><?= $rincianGaji ? 'Rincian Gaji' : 'Invoice' ?></div>
-                <?php if (! $rincianGaji): ?>
-                    <div class="doc-no">No. <?= esc($invoice_no ?? '-') ?></div>
-                <?php endif; ?>
-            </td>
-        </tr>
-    </table>
-    <div class="masthead-rule"></div>
-
-    <table class="lede">
-        <tr>
-            <td class="billed">
-                <div class="eyebrow"><?= $rincianGaji ? 'Unit' : 'Ditagihkan kepada' ?></div>
-                <div class="unit-name"><?= esc($unit_nama ?? '-') ?></div>
-                <?php if (!empty($unit_alamat)): ?>
-                    <div class="unit-addr"><?= esc($unit_alamat) ?></div>
-                <?php endif; ?>
-            </td>
-            <td class="meta">
-                <table>
-                    <tr>
-                        <td class="k">Periode</td>
-                        <td class="v"><?= esc($periodeLabel) ?></td>
-                    </tr>
-                    <?php if (! $rincianGaji): ?>
-                        <tr>
-                            <td class="k">Tanggal invoice</td>
-                            <td class="v"><?= esc($tanggalLabel) ?></td>
-                        </tr>
-                    <?php endif; ?>
-                </table>
-            </td>
-        </tr>
-    </table>
-
-    <?php if (! $rincianGaji): ?>
-    <table class="section">
-        <tr>
-            <td class="section-title">Rincian Tagihan</td>
-            <td class="section-note">3 komponen</td>
-        </tr>
-    </table>
-
-    <table class="items">
-        <thead>
+<?php if (! $rincianGaji): ?>
+    <!-- ============ LEMBAR 1: INVOICE ============ -->
+    <div class="sheet">
+        <table class="doc-head">
             <tr>
-                <th class="no">No</th>
-                <th class="comp">Komponen</th>
-                <th class="col-desc">Keterangan</th>
-                <th class="amt">Jumlah</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td class="no">01</td>
-                <td class="comp">Royalti Perusahaan</td>
-                <td class="desc"></td>
-                <td class="amt"><?= $rp($royalti) ?></td>
-            </tr>
-            <tr>
-                <td class="no">02</td>
-                <td class="comp">Gaji Karyawan Cabang</td>
-                <td class="desc">
-                    <?php if (!empty($gaji_cabang)): ?>
-                        <span class="empty-note">Rincian per karyawan di halaman berikutnya.</span>
-                    <?php else: ?>
-                        <span class="empty-note">Tidak ada gaji karyawan cabang pada periode ini.</span>
-                    <?php endif; ?>
-                </td>
-                <td class="amt"><?= $rp($gajiCabangTotal) ?></td>
-            </tr>
-            <tr>
-                <td class="no">03</td>
-                <td class="comp">Gaji Head Office</td>
-                <td class="desc">
-                    <?php if (!empty($ho_employees)): ?>
-                        <span class="empty-note">Rincian per karyawan di halaman berikutnya.</span>
-                    <?php elseif (!empty($unit_trial)): ?>
-                        <span class="empty-note">Unit trial &mdash; tidak menanggung gaji HO.</span>
-                    <?php else: ?>
-                        <span class="empty-note">Bagian gaji Head Office untuk unit ini.</span>
-                    <?php endif; ?>
-                </td>
-                <td class="amt"><?= $rp($hoTotal) ?></td>
-            </tr>
-        </tbody>
-    </table>
-
-    <table class="total">
-        <tr>
-            <td class="words">
-                <strong>Terbilang:</strong> <?= esc(terbilang_rupiah($total)) ?>
-            </td>
-            <td class="sum">
-                <div class="sum-label">Total Tagihan</div>
-                <div class="sum-value"><?= $rp($total) ?></div>
-            </td>
-        </tr>
-    </table>
-
-    <table class="pay">
-        <tr>
-            <td class="pay-label">Pembayaran</td>
-            <td>
-                <div class="bank-name"><?= esc($bank['nama'] ?? '-') ?></div>
-                <div class="bank-account"><?= esc($bank['norek'] ?? '-') ?></div>
-                <div class="bank-owner">a.n. <?= esc($bank['atas_nama'] ?? '-') ?></div>
-            </td>
-        </tr>
-    </table>
-
-    <?php if (!empty($catatan)): ?>
-        <div class="note"><?= esc($catatan) ?></div>
-    <?php endif; ?>
-
-    <table class="sign">
-        <tr>
-            <td class="sign-cell">
-                <div class="sign-role">Finance</div>
-                <table class="sign-line"><tr><td class="sign-line-cell">&nbsp;</td></tr></table>
-                <div class="sign-name"><?= esc($finance_nama ?? '') ?></div>
-            </td>
-            <td class="sign-gap"></td>
-            <td class="sign-cell">
-                <div class="sign-role">Manager</div>
-                <table class="sign-line"><tr><td class="sign-line-cell">&nbsp;</td></tr></table>
-                <div class="sign-name"><?= esc($manager_nama ?? '') ?></div>
-            </td>
-        </tr>
-    </table>
-    <?php endif; ?>
-
-    <?php if (!empty($gaji_cabang) || !empty($ho_employees)): ?>
-        <?php if (! $rincianGaji): ?>
-        <pagebreak />
-
-        <table class="masthead">
-            <tr>
-                <td>
-                    <div class="brand-name"><?= esc($nama_usaha ?? 'CV. ICLEAR DIGITAL SOLUSI') ?></div>
-                    <div class="brand-meta">
-                        <?= esc($alamat_usaha ?? '') ?>
-                        <?php if (!empty($telp_usaha)): ?>
+                <td class="doc-head-left">
+                    <div class="brand-name">
+                        <?= esc($brandUtama) ?><?php if ($brandAksen !== ''): ?> <span class="brand-accent"><?= esc($brandAksen) ?></span><?php endif; ?>
+                    </div>
+                    <div class="brand-addr">
+                        <?= $alamatUsahaHtml ?>
+                        <?php if (! empty($telp_usaha)): ?>
                             <br>Telp. <?= esc($telp_usaha) ?>
                         <?php endif; ?>
                     </div>
                 </td>
-                <td class="doc">
-                    <div class="doc-kicker">Lampiran Invoice</div>
-                    <div class="doc-title">Rincian Gaji</div>
-                    <div class="doc-no">No. <?= esc($invoice_no ?? '-') ?></div>
+                <td class="doc-head-right">
+                    <span class="doc-label">Tagihan Internal</span>
+                    <div class="inv-no">
+                        Invoice No.
+                        <strong><?= esc($invoice_no ?? '-') ?></strong>
+                    </div>
                 </td>
             </tr>
         </table>
-        <div class="masthead-rule"></div>
-        <?php endif; ?>
+        <table class="head-rule" aria-hidden="true">
+            <tr>
+                <td class="head-rule-accent">&nbsp;</td>
+                <td class="head-rule-rest">&nbsp;</td>
+            </tr>
+        </table>
 
-        <?php if (!empty($gaji_cabang)): ?>
-            <table class="section">
-                <tr>
-                    <td class="section-title">Rincian Gaji Karyawan Cabang</td>
-                    <td class="section-note"><?= esc($periodeLabel) ?> &middot; <?= esc($unit_nama ?? '-') ?></td>
-                </tr>
-            </table>
-            <?= view('cetak/invoice_matriks', ['rows' => $gaji_cabang, 'total' => $gajiCabangTotal]) ?>
-        <?php endif; ?>
+        <table class="meta">
+            <tr>
+                <td class="meta-left">
+                    <div class="eyebrow">Ditagihkan Kepada</div>
+                    <div class="billto-name"><?= esc($unit_nama ?? '-') ?></div>
+                    <?php if (! empty($unit_alamat)): ?>
+                        <div class="billto-addr"><?= esc($unit_alamat) ?></div>
+                    <?php endif; ?>
+                </td>
+                <td class="meta-right">
+                    <div class="eyebrow">Detail Invoice</div>
+                    <table class="detail-table">
+                        <tr>
+                            <td class="k">Periode</td>
+                            <td class="v"><?= esc($periodeLabel) ?></td>
+                        </tr>
+                        <tr class="detail-sep">
+                            <td class="k">Tanggal invoice</td>
+                            <td class="v"><?= esc($tanggalLabel) ?></td>
+                        </tr>
+                        <tr class="detail-sep">
+                            <td class="k">Komponen tagihan</td>
+                            <td class="v">3 komponen</td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
 
-        <?php if (!empty($ho_employees)): ?>
-            <table class="section">
+        <div class="section-title">Rincian Tagihan</div>
+        <div class="items">
+            <table class="item-row">
                 <tr>
-                    <td class="section-title">Rincian Gaji Head Office</td>
-                    <td class="section-note">
-                        <?php if (empty($gaji_cabang)): ?>
-                            <?= esc($periodeLabel) ?> &middot; <?= esc($unit_nama ?? '-') ?>
-                        <?php endif; ?>
+                    <td class="item-num-cell"><div class="item-num">01</div></td>
+                    <td>
+                        <div class="item-name">Royalti Perusahaan</div>
                     </td>
+                    <td class="item-amount"><?= $rp($royalti) ?></td>
                 </tr>
             </table>
-            <?= view('cetak/invoice_matriks', ['rows' => $ho_employees, 'total' => $hoTotal]) ?>
-        <?php endif; ?>
-
-        <div class="gaji-note">
-            Nominal aktual menggantikan perkiraan karyawan yang sudah dibayar; bonus dan potongan payroll tampil sebagai kolom tersendiri, sisa selisih menjadi Penyesuaian payroll. Karyawan lain tetap perkiraan.
-            <?php if ($rincianGaji): ?>
-                <strong>Jumlah</strong> adalah beban gaji unit ini ditambah bagian gaji Head Office.
-            <?php else: ?>
-                <strong>Jumlah</strong> adalah beban gaji yang ditagihkan ke unit ini.
-            <?php endif; ?>
+            <table class="item-row item-row-sep">
+                <tr>
+                    <td class="item-num-cell"><div class="item-num">02</div></td>
+                    <td>
+                        <div class="item-name">Gaji Karyawan Cabang</div>
+                        <div class="item-note">
+                            <?php if ($gajiCabang !== []): ?>
+                                Rincian per karyawan di halaman berikutnya.
+                            <?php else: ?>
+                                Tidak ada gaji karyawan cabang pada periode ini.
+                            <?php endif; ?>
+                        </div>
+                    </td>
+                    <td class="item-amount"><?= $rp($gajiCabangTotal) ?></td>
+                </tr>
+            </table>
+            <table class="item-row item-row-sep">
+                <tr>
+                    <td class="item-num-cell"><div class="item-num">03</div></td>
+                    <td>
+                        <div class="item-name">Gaji Head Office</div>
+                        <div class="item-note">
+                            <?php if ($hoEmployees !== []): ?>
+                                Rincian per karyawan di halaman berikutnya.
+                            <?php elseif (! empty($unit_trial)): ?>
+                                Unit trial &mdash; tidak menanggung gaji HO.
+                            <?php else: ?>
+                                Bagian gaji Head Office untuk unit ini.
+                            <?php endif; ?>
+                        </div>
+                    </td>
+                    <td class="item-amount"><?= $rp($hoTotal) ?></td>
+                </tr>
+            </table>
         </div>
 
-        <?php if ($rincianGaji): ?>
-            <table class="total">
+        <div class="total-block">
+            <table class="total-inner">
                 <tr>
-                    <td class="words">
-                        <strong>Terbilang:</strong> <?= esc(terbilang_rupiah($total)) ?>
+                    <td class="total-left">
+                        <div class="total-label">Total Tagihan</div>
+                        <div class="total-amount"><?= $rp($total) ?></div>
                     </td>
-                    <td class="sum">
-                        <div class="sum-label">Total Gaji</div>
-                        <div class="sum-value"><?= $rp($total) ?></div>
+                    <td class="total-right">
+                        <div class="terbilang"><b>Terbilang:</b> <?= esc(terbilang_rupiah($total)) ?></div>
                     </td>
                 </tr>
             </table>
+        </div>
 
-            <table class="sign">
+        <table class="pay-grid">
+            <tr>
+                <td class="pay-left">
+                    <div class="eyebrow">Pembayaran</div>
+                    <div class="bank-card">
+                        <div class="bank-name"><?= esc($bank['nama'] ?? '-') ?> &middot; TRANSFER BANK</div>
+                        <div class="bank-acc"><?= esc($bank['norek'] ?? '-') ?></div>
+                        <div class="bank-owner">a.n. <?= esc($bank['atas_nama'] ?? '-') ?></div>
+                    </div>
+                </td>
+                <td class="pay-right">
+                    <div class="eyebrow">Catatan</div>
+                    <?php if (! empty($catatan)): ?>
+                        <div class="note-text"><?= esc($catatan) ?></div>
+                    <?php endif; ?>
+                </td>
+            </tr>
+        </table>
+
+        <table class="signatures">
+            <tr>
+                <td class="sig">
+                    <div class="sig-role">Finance</div>
+                    <table class="sign-line"><tr><td class="sign-line-cell">&nbsp;</td></tr></table>
+                    <div class="sign-name"><?= esc($finance_nama ?? '') ?></div>
+                </td>
+                <td class="sig-gap"></td>
+                <td class="sig">
+                    <div class="sig-role">Manager</div>
+                    <table class="sign-line"><tr><td class="sign-line-cell">&nbsp;</td></tr></table>
+                    <div class="sign-name"><?= esc($manager_nama ?? '') ?></div>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <?php if ($adaRincian): ?>
+        <pagebreak />
+
+        <!-- ============ LEMBAR 2: LAMPIRAN ============ -->
+        <div class="sheet appendix-sheet">
+            <table class="appendix-head">
                 <tr>
-                    <td class="sign-cell">
-                        <div class="sign-role">Finance</div>
+                    <td class="appendix-head-left">
+                        <span class="appendix-label">Lampiran Invoice</span>
+                        <div class="appendix-title">Rincian Gaji</div>
+                        <div class="appendix-sub"><?= esc($periodeLabel) ?> &middot; <?= esc($unit_nama ?? '-') ?></div>
+                    </td>
+                    <td class="appendix-head-right">
+                        <div class="appendix-ref">
+                            Rincian Gaji No.
+                            <strong><?= esc($invoice_no ?? '-') ?></strong>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+            <table class="head-rule" aria-hidden="true">
+                <tr>
+                    <td class="head-rule-accent">&nbsp;</td>
+                    <td class="head-rule-rest">&nbsp;</td>
+                </tr>
+            </table>
+
+            <?php if ($gajiCabang !== []): ?>
+                <div class="table-block">
+                    <table class="table-block-head">
+                        <tr>
+                            <td class="table-block-title">Rincian Gaji Karyawan Cabang</td>
+                            <td class="table-block-meta"><?= $jumlahCabang ?> karyawan &middot; Total <?= $rp($gajiCabangTotal) ?></td>
+                        </tr>
+                    </table>
+                    <div class="table-card">
+                        <?= view('cetak/invoice_matriks', ['rows' => $gajiCabang, 'total' => $gajiCabangTotal]) ?>
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($hoEmployees !== []): ?>
+                <div class="table-block">
+                    <table class="table-block-head">
+                        <tr>
+                            <td class="table-block-title">Rincian Gaji Head Office</td>
+                            <td class="table-block-meta"><?= $jumlahHo ?> karyawan &middot; Total <?= $rp($hoTotal) ?></td>
+                        </tr>
+                    </table>
+                    <div class="table-card">
+                        <?= view('cetak/invoice_matriks', ['rows' => $hoEmployees, 'total' => $hoTotal]) ?>
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <div class="appendix-note">
+                <strong>Catatan:</strong> <?= esc($catatanRincian) ?>
+            </div>
+        </div>
+    <?php endif; ?>
+<?php else: ?>
+    <!-- ============ DOKUMEN RINCIAN GAJI ============ -->
+    <div class="sheet rincian-sheet">
+        <table class="doc-head">
+            <tr>
+                <td class="doc-head-left">
+                    <div class="brand-name">
+                        <?= esc($brandUtama) ?><?php if ($brandAksen !== ''): ?> <span class="brand-accent"><?= esc($brandAksen) ?></span><?php endif; ?>
+                    </div>
+                    <div class="brand-addr">
+                        <?= $alamatUsahaHtml ?>
+                        <?php if (! empty($telp_usaha)): ?>
+                            <br>Telp. <?= esc($telp_usaha) ?>
+                        <?php endif; ?>
+                    </div>
+                </td>
+                <td class="doc-head-right">
+                    <span class="doc-label">Dokumen Internal</span>
+                    <div class="doc-title">Rincian Gaji</div>
+                </td>
+            </tr>
+        </table>
+        <table class="head-rule" aria-hidden="true">
+            <tr>
+                <td class="head-rule-accent">&nbsp;</td>
+                <td class="head-rule-rest">&nbsp;</td>
+            </tr>
+        </table>
+
+        <table class="meta">
+            <tr>
+                <td class="meta-left">
+                    <div class="eyebrow">Unit</div>
+                    <div class="billto-name"><?= esc($unit_nama ?? '-') ?></div>
+                    <?php if (! empty($unit_alamat)): ?>
+                        <div class="billto-addr"><?= esc($unit_alamat) ?></div>
+                    <?php endif; ?>
+                </td>
+                <td class="meta-right">
+                    <div class="eyebrow">Detail Dokumen</div>
+                    <table class="detail-table">
+                        <tr>
+                            <td class="k">Periode</td>
+                            <td class="v"><?= esc($periodeLabel) ?></td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+
+        <?php if ($adaRincian): ?>
+            <?php if ($gajiCabang !== []): ?>
+                <div class="table-block">
+                    <table class="table-block-head">
+                        <tr>
+                            <td class="table-block-title">Rincian Gaji Karyawan Cabang</td>
+                            <td class="table-block-meta"><?= $jumlahCabang ?> karyawan &middot; Total <?= $rp($gajiCabangTotal) ?></td>
+                        </tr>
+                    </table>
+                    <div class="table-card">
+                        <?= view('cetak/invoice_matriks', ['rows' => $gajiCabang, 'total' => $gajiCabangTotal]) ?>
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($hoEmployees !== []): ?>
+                <div class="table-block">
+                    <table class="table-block-head">
+                        <tr>
+                            <td class="table-block-title">Rincian Gaji Head Office</td>
+                            <td class="table-block-meta"><?= $jumlahHo ?> karyawan &middot; Total <?= $rp($hoTotal) ?></td>
+                        </tr>
+                    </table>
+                    <div class="table-card">
+                        <?= view('cetak/invoice_matriks', ['rows' => $hoEmployees, 'total' => $hoTotal]) ?>
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <div class="appendix-note">
+                <strong>Catatan:</strong> <?= esc($catatanRincian) ?>
+            </div>
+
+            <div class="total-block">
+                <table class="total-inner">
+                    <tr>
+                        <td class="total-left">
+                            <div class="total-label">Total Gaji</div>
+                            <div class="total-amount"><?= $rp($total) ?></div>
+                        </td>
+                        <td class="total-right">
+                            <div class="terbilang"><b>Terbilang:</b> <?= esc(terbilang_rupiah($total)) ?></div>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <table class="signatures">
+                <tr>
+                    <td class="sig">
+                        <div class="sig-role">Finance</div>
                         <table class="sign-line"><tr><td class="sign-line-cell">&nbsp;</td></tr></table>
                         <div class="sign-name"><?= esc($finance_nama ?? '') ?></div>
                     </td>
-                    <td class="sign-gap"></td>
-                    <td class="sign-cell">
-                        <div class="sign-role">Manager</div>
+                    <td class="sig-gap"></td>
+                    <td class="sig">
+                        <div class="sig-role">Manager</div>
                         <table class="sign-line"><tr><td class="sign-line-cell">&nbsp;</td></tr></table>
                         <div class="sign-name"><?= esc($manager_nama ?? '') ?></div>
                     </td>
                 </tr>
             </table>
+        <?php else: ?>
+            <div class="appendix-note">
+                <strong>Catatan:</strong> Tidak ada rincian gaji pada periode ini.
+            </div>
         <?php endif; ?>
+    </div>
+<?php endif; ?>
 
-    <?php endif; ?>
-
-    <htmlpagefooter name="docfooter">
-        <table class="foot">
-            <tr>
-                <?php if ($rincianGaji): ?>
-                    <td>Dokumen rincian gaji dibuat otomatis oleh ERP iClear.</td>
-                    <td class="right"><?= esc($unit_nama ?? '') ?></td>
-                <?php else: ?>
-                    <td>Dokumen ini dibuat otomatis oleh ERP iClear.</td>
-                    <td class="right"><?= esc($invoice_no ?? '') ?></td>
-                <?php endif; ?>
-            </tr>
-        </table>
-    </htmlpagefooter>
-    <sethtmlpagefooter name="docfooter" value="on" />
+<htmlpagefooter name="docfooter">
+    <table class="doc-foot">
+        <tr>
+            <?php if ($rincianGaji): ?>
+                <td>Dokumen rincian gaji dibuat otomatis oleh ERP iClear.</td>
+                <td class="right"><?= esc($unit_nama ?? '') ?></td>
+            <?php else: ?>
+                <td>Dokumen ini dibuat otomatis oleh ERP iClear.</td>
+                <td class="right fno"><?= esc($invoice_no ?? '') ?></td>
+            <?php endif; ?>
+        </tr>
+    </table>
+</htmlpagefooter>
+<sethtmlpagefooter name="docfooter" value="on" />
 </body>
 </html>
