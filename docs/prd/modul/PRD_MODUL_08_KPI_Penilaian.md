@@ -14,7 +14,7 @@ Mengelola template KPI, penilaian kinerja, evaluasi KPI otomatis dari data opera
 ## 2. Aktor
 - Finance/ROOT/Direktur/Manager (role 0,1,2,34): akses luas; edit aset master; target KPI (khusus root).
 - SPV (role 40): kontrol aset, scope unit binaan.
-- Kepala Toko/SPV: input customer satisfaction (Google review).
+- Kepala Toko (41): input customer satisfaction (Google review) unit sendiri. SPV (40): melihat read-only unit area binaan (`spv_units`).
 - Multimedia/Divisi: menyuplai achievement (konten/marketing/sosial) yang dihitung engine.
 
 ## 3. Preconditions
@@ -69,6 +69,8 @@ Mengelola template KPI, penilaian kinerja, evaluasi KPI otomatis dari data opera
 
 27. [✅] **KPI Team IT (jabatan 45) berbasis commit GitHub, backup harian, dan uptime.** Sejak 2026-11-01 komponen KPI IT = Development 25 (`commit feat`), Penyelesaian Bug 25 (`commit fix`), Backup 25, System Uptime 15, dan Dokumentasi 10 (`commit docs`); bobot lama (Omset 30, Bug Minor 10, Operasional 25, Ecommerce 15, Fitur 20) ditutup per 2026-10-31 agar skor periode lalu tidak berubah. Data mentah bulanan dikumpulkan `php spark it:kpi-sync --month=YYYY-MM` (idempoten, upsert) ke snapshot `kpi_it_metrics` sehingga halaman penilaian tidak memanggil jaringan dan skor bulan lampau stabil. Commit dihitung dari `GITHUB_REPOS` (default tiga repo, branch main) memakai prefix Conventional Commits (`feat(scope):`/`fix(scope):`/`docs(scope):`; `!` breaking-change tetap dihitung); `GITHUB_AUTHORS` opsional membatasi author. Skor commit = `min(jumlah ÷ target × 100, 100)` dengan target default 15/30/5 di `kpi_targets` (`unit_id NULL`, `position_id 45`). Backup dinilai per hari: hari sukses bila `backups/history.jsonl` punya entri `status=ok` dan `tables>0`; hari tanpa entri dihitung gagal; skor = hari sukses ÷ hari dimonitor × 100, dan uji restore bulanan gagal (`--restore=failed`, `backups/restore.jsonl`) membatasi skor Backup maksimal 50. Uptime diambil dari ledger cek terjadwal `backups/uptime.jsonl` yang diisi `php spark it:uptime-check` (cron 02:00, 08:00, 22:00 WIB; satu HTTP GET ke `https://erp.icleargroup.id/login`, sukses = HTTP 200 dalam 10 detik): satu cek sukses sudah membuat hari itu OK, semua cek gagal membuat hari gagal, hari tanpa cek setelah pengecekan pernah berjalan juga gagal, dan hari sebelum baris ledger pertama tidak dihitung (N/A); skor = hari OK ÷ hari diperiksa × 100. Bulan berjalan hanya menghitung hari yang sudah selesai (sampai kemarin) agar cron hari ini tidak dihitung gagal. Komponen tanpa data (belum sync, ledger kosong, token kosong) bernilai `null` (N/A) dan dikecualikan dari total, bukan 0; histori backup yang belum ada seluruhnya juga N/A. Angka commit tampil sebagai jumlah bersatuan `commit`, backup/uptime sebagai persen. Rincian operasional (perintah, cron, file histori, troubleshooting) ada di `docs/operations/kpi-it.md`. — `ItKpiService`, `ItKpiSyncService`, `App\Commands\ItKpiSync`, `App\Commands\ItUptimeCheck`, `ItUptimeCheckService`, `ModelKpiItMetric`, migrasi `2026-11-24-000100_CreateItKpiMetrics`/`2026-11-24-000200_AddItKpiJabatan45`; `tests/unit/ItKpiTest.php`, `tests/unit/ItUptimeCheckTest.php`
 
+28. [✅] **Akses SPV ke `/penilaian/customer_satisfaction` read-only dan dibatasi area binaan.** Role yang boleh membuka halaman: `1, 2, 34, 40, 41`. SPV (40) memakai `CustomerSatisfactionService::scopeUnits()` — unit dari `spv_units`, fallback `ID_UNIT` — tanpa hak input: form tidak dirender (`canInput = false`) dan `save()` menolak role 40. Admin root/Direktur input semua unit; Manager melihat semua unit read-only; Kepala Toko input unit sendiri. Hak menu diatur lewat UI Jabatan/role, bukan migrasi. — `CustomerSatisfaction::index/save/scopeFor`; `tests/CustomerSatisfactionTest.php`
+
 ## 6. Acceptance Criteria
 - [ ] Template KPI & penilaian dapat dikelola.
 - [ ] Evaluasi KPI otomatis dipicu dari data operasional & menghasilkan skor/grading.
@@ -76,6 +78,7 @@ Mengelola template KPI, penilaian kinerja, evaluasi KPI otomatis dari data opera
 - [ ] Edit/hapus aset master mengikuti role `[0,1,2]`; kontrol aset SPV dengan finalize/reopen.
 - [ ] Target KPI dikelola role `[1,34]` sesuai guard saat ini.
 - [ ] Customer satisfaction & input kehadiran tersimpan.
+- [ ] SPV (40) membuka Customer Satisfaction read-only untuk unit `spv_units` (fallback unit sendiri); form input tidak tampil dan `save` ditolak.
 - [ ] SERAGAM dari centang foto (seragam 2, sepatu 1, ID card 2) tersimpan per tanggal absen; role/unit divalidasi server; Manager tetap rata-rata tim.
 - [ ] Menu dan halaman `/penilaian/absen` memakai nama "Penilaian Harian" tanpa mengubah route atau permission.
 - [ ] SPV melihat seluruh pegawai aktif di unit `spv_units` + dirinya sendiri; target tanpa otorisasi tampil read-only dengan peringatan dan tidak bisa disimpan lewat `save_absen`.

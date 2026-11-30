@@ -10,6 +10,7 @@ use App\Services\Kpi\CustomerSatisfactionService;
  *
  * - Admin root / Direktur (1, 2): input semua unit.
  * - Manager (34): melihat semua unit, read-only.
+ * - SPV (40): melihat unit area bimbingannya (spv_units), read-only.
  * - Kepala Toko (41): input review unit sendiri.
  */
 class CustomerSatisfaction extends BaseController
@@ -30,8 +31,9 @@ class CustomerSatisfaction extends BaseController
         $myUnit   = (int)($me->ID_UNIT ?? 0);
         $myId     = (int)($me->ID_AKUN ?? 0);
 
-        // Hanya Admin root (1), Direktur (2), Manager (34), dan Kepala Toko (41).
-        $viewRoles = [1, 2, 34, 41];
+        // Admin root (1), Direktur (2), Manager (34), SPV (40), dan Kepala Toko (41).
+        // Scope unit SPV dibatasi lewat spv_units di scopeFor().
+        $viewRoles = [1, 2, 34, 40, 41];
         if (!in_array($myRole, $viewRoles, true)) {
             return redirect()->to('/')->with('error', 'Anda tidak berhak mengakses fitur Customer Satisfaction.');
         }

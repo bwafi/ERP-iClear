@@ -57,12 +57,17 @@ class CustomerSatisfactionTest extends CIUnitTestCase
             $db->query($sql);
         }
 
+        // Mapping area SPV tidak boleh bocor antar test.
+        $db->query('DELETE FROM db_spv_units');
+
         // Kolom yang dipakai layout/scope tapi tidak selalu ada di schema
         // minimal test lain.
         foreach ([
             ['unit', 'LOGO', 'TEXT NULL'],
             ['akun', 'ROLES', 'TEXT NULL'],
             ['jabatan', 'ROLES_JABATAN', 'TEXT NULL'],
+            // db_penjualan bisa sudah dibuat test lain dengan schema minimal.
+            ['penjualan', 'id_pelanggan', 'INT NULL'],
         ] as [$tabel, $kolom, $definisi]) {
             // SHOW COLUMNS langsung, bukan fieldExists(): cache skema koneksi
             // tidak ikut ter-refresh setelah ALTER di setUp sebelumnya.
@@ -101,7 +106,7 @@ class CustomerSatisfactionTest extends CIUnitTestCase
         $body = (string)$result->response()->getBody();
         $this->assertStringContainsString('Input Review Google Maps', $body);
         $this->assertStringContainsString('jumlah_review', $body);
-        $this->assertStringContainsString('Rekap Bulanan', $body);
+        $this->assertStringContainsString('Daftar Input Harian', $body);
     }
 
     public function testSpvViewOnlyReadOnly(): void
@@ -118,7 +123,50 @@ class CustomerSatisfactionTest extends CIUnitTestCase
 
         $body = (string)$result->response()->getBody();
         $this->assertStringNotContainsString('Input Review Google Maps', $body);
-        $this->assertStringContainsString('Rekap Bulanan', $body);
+        $this->assertStringContainsString('Daftar Input Harian', $body);
+    }
+
+    public function testSpvOnlySeesUnitsInOwnRegion(): void
+    {
+        Database::connect()->table('spv_units')->insertBatch([
+            ['spv_id' => 56, 'unit_id' => 1],
+            ['spv_id' => 56, 'unit_id' => 2],
+        ]);
+
+        $this->withSession([
+            'logged_in' => true,
+            'ID_AKUN'   => 56,
+            'ID_UNIT'   => 4,
+            'ID_JABATAN' => 40,
+        ]);
+
+        $result = $this->get('penilaian/customer_satisfaction');
+        $result->assertStatus(200);
+
+        $body = (string)$result->response()->getBody();
+        $this->assertStringContainsString('Unit 1', $body);
+        $this->assertStringContainsString('Unit 2', $body);
+        $this->assertStringNotContainsString('Unit 4', $body);
+    }
+
+    public function testSpvCannotSave(): void
+    {
+        $this->withSession([
+            'logged_in' => true,
+            'ID_AKUN'   => 56,
+            'ID_UNIT'   => 4,
+            'ID_JABATAN' => 40,
+        ]);
+
+        $result = $this->post('penilaian/customer_satisfaction/save', [
+            'tanggal'       => '2026-09-01',
+            'id_unit'       => 1,
+            'jumlah_review' => 1,
+        ]);
+        $result->assertSessionHas('error');
+
+        $count = Database::connect()->table('customer_satisfaction')->countAllResults();
+        $this->assertSame(0, $count);
     }
 
     public function testKepalaTokoCannotInputUnitLain(): void
