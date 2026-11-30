@@ -618,7 +618,9 @@
                                     <?php endif; ?>
                                 </td>
                                 <td class="text-nowrap">
-                                    <?php if ($kpi['unit_count'] !== null): ?>
+                                    <?php if (($kpi['code'] ?? null) === 'LEADS_QUALITY' && isset($kpi['qualified'])): ?>
+                                        <?= view('penilaian/_status_leads_quality', ['kpi' => $kpi]) ?>
+                                    <?php elseif ($kpi['unit_count'] !== null): ?>
                                         <?php $kurangCabang = (int)$kpi['shortfall']; ?>
                                         <?php if ($kurangCabang > 0): ?>
                                             <span class="text-danger fw-medium small"><i class="fa fa-arrow-down me-1"></i> Kurang <?= $kurangCabang ?> cabang</span>

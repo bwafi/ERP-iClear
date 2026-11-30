@@ -644,6 +644,7 @@ class KpiCalculationService
                     "target" => $digitalData["target"],
                     "target_toko" => $digitalData["target_toko"] ?? null,
                     "actual" => $digitalData["actual"],
+                    "qualified" => $digitalData["qualified"] ?? null,
                     "shortfall" => $digitalData["shortfall"],
                     "ho" => true,
                     "cabang" => null,
@@ -728,6 +729,7 @@ class KpiCalculationService
                 "target" => $targetInfo["target"] ?? null,
                 "target_toko" => $targetInfo["target_toko"] ?? null,
                 "actual" => $targetInfo["actual"] ?? null,
+                "qualified" => $targetInfo["qualified"] ?? null,
                 "shortfall" => $targetInfo["shortfall"] ?? null,
                 "unit_count" => $targetInfo["unit_count"] ?? null,
                 "reached" => $targetInfo["reached"] ?? null,
@@ -1195,11 +1197,13 @@ class KpiCalculationService
         $detailKpi = [];
         foreach ($kpiResult["items"] as $item) {
             $detailKpi[] = [
+                "code" => $item["code"] ?? null,
                 "nama" => $item["name"],
                 "bobot" => $item["weight"],
                 "nilai" => $item["achievement"],
                 "target" => $item["target"] ?? null,
                 "actual" => $item["actual"] ?? null,
+                "qualified" => $item["qualified"] ?? null,
                 "shortfall" => $item["shortfall"] ?? null,
                 "unit_count" => $item["unit_count"] ?? null,
                 "reached" => $item["reached"] ?? null,

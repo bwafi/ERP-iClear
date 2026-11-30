@@ -427,6 +427,9 @@ class DigitalMarketingKpiService
                     'achievement' => self::leadsScore($leads, $qualified, $target),
                     'target'      => $target,
                     'actual'      => $leads,
+                    // Sub-kriteria kualitas ikut dikirim agar tampilan bisa
+                    // memecah status volume vs rasio qualified.
+                    'qualified'   => $qualified,
                     'shortfall'   => round(max($target - $leads, 0), 2),
                     'source'      => 'Input Performa Ads → Hasil → Leads',
                 ];
