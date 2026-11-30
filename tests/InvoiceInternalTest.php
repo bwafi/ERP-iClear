@@ -540,17 +540,19 @@ class InvoiceInternalTest extends CIUnitTestCase
         $this->assertGreaterThan(1000, strlen($pdf));
     }
 
-    public function testFooterInvoiceBeradaDiAkhirDokumen(): void
+    public function testFooterInvoiceAdalahPageFooter(): void
     {
         $html = view('cetak/invoice_internal', $this->data());
 
-        $posLampiran = strpos($html, 'Rincian Gaji Head Office');
-        $posFooter   = strpos($html, 'Dokumen ini dibuat otomatis oleh ERP iClear.');
+        $posFooter = strpos($html, 'Dokumen ini dibuat otomatis oleh ERP iClear.');
+        $posLembar = strpos($html, 'LEMBAR 1: INVOICE');
 
-        $this->assertNotFalse($posLampiran, 'lampiran tidak ditemukan');
         $this->assertNotFalse($posFooter, 'footer invoice tidak ditemukan');
-        $this->assertGreaterThan($posLampiran, $posFooter, 'footer harus di akhir dokumen, bukan di tengah');
+        $this->assertNotFalse($posLembar, 'lembar invoice tidak ditemukan');
+        $this->assertLessThan($posLembar, $posFooter, 'footer harus didefinisikan sebelum konten agar tampil di halaman pertama');
         $this->assertSame(1, substr_count($html, 'Dokumen ini dibuat otomatis oleh ERP iClear.'));
+        $this->assertStringContainsString('<htmlpagefooter name="docfooter">', $html);
+        $this->assertStringContainsString('<sethtmlpagefooter name="docfooter" value="on" />', $html);
     }
 
     public function testViewRincianGajiTanpaRoyaltiDanNomorInvoice(): void

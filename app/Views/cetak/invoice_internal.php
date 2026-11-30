@@ -66,7 +66,7 @@ $catatanRincian .= $rincianGaji
             /* A4 = 210mm x 297mm. mPDF salah menghitung lebar tabel bila
                memakai kata kunci "A4", jadi ukuran eksplisit dipakai. */
             size: 210mm 297mm;
-            margin: 14mm 12mm;
+            margin: 18mm 23mm;
         }
 
         * {
@@ -116,8 +116,8 @@ $catatanRincian .= $rincianGaji
         }
         .brand-addr {
             margin-top: 2mm;
-            font-size: 8pt;
-            line-height: 1.55;
+            font-size: 9pt;
+            line-height: 1.6;
             color: #66788c;
         }
         .doc-label,
@@ -127,7 +127,7 @@ $catatanRincian .= $rincianGaji
             border: 1px solid #cbe9e4;
             border-radius: 4mm;
             background: #e7f5f2;
-            font-size: 7.5pt;
+            font-size: 8pt;
             font-weight: bold;
             letter-spacing: .14em;
             text-transform: uppercase;
@@ -147,14 +147,13 @@ $catatanRincian .= $rincianGaji
             color: #0e2a47;
         }
         .inv-no {
-            margin-top: 2mm;
+            padding-top: 3.5mm;
             font-size: 8pt;
             color: #66788c;
         }
-        .inv-no strong {
-            display: block;
+        .inv-no-value {
             margin-top: .5mm;
-            font-size: 11pt;
+            font-size: 13.5pt;
             font-weight: bold;
             color: #0e2a47;
         }
@@ -162,7 +161,7 @@ $catatanRincian .= $rincianGaji
         /* ---------- Head rule ---------- */
         .head-rule {
             width: 100%;
-            margin-top: 4.5mm;
+            margin-top: 9mm;
             border-collapse: collapse;
         }
         .head-rule td {
@@ -182,7 +181,7 @@ $catatanRincian .= $rincianGaji
         /* ---------- Meta ---------- */
         .meta {
             width: 100%;
-            margin-top: 7mm;
+            margin-top: 9mm;
             border-collapse: collapse;
         }
         .meta td {
@@ -190,16 +189,16 @@ $catatanRincian .= $rincianGaji
             padding: 0;
         }
         .meta-left {
-            width: 56%;
+            width: 50%;
             padding-right: 10mm;
         }
         .meta-right {
-            width: 44%;
+            width: 50%;
         }
         .eyebrow,
         .section-title {
             margin: 0 0 2.5mm;
-            font-size: 7.5pt;
+            font-size: 8pt;
             font-weight: bold;
             letter-spacing: .13em;
             text-transform: uppercase;
@@ -214,17 +213,17 @@ $catatanRincian .= $rincianGaji
         }
         .billto-addr {
             margin-top: 1.5mm;
-            font-size: 9pt;
+            font-size: 9.5pt;
             line-height: 1.6;
             color: #3d4f63;
         }
         .detail-table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 9pt;
+            font-size: 9.5pt;
         }
         .detail-table td {
-            padding: 2mm 0;
+            padding: 3.2mm 0;
             vertical-align: top;
         }
         .detail-table tr.detail-sep td {
@@ -251,46 +250,46 @@ $catatanRincian .= $rincianGaji
         }
         .item-row {
             width: 100%;
-            border-collapse: collapse;
+            border-collapse: separate;
+            border-spacing: 0;
         }
         .item-row td {
-            padding: 4mm 4.5mm;
+            padding: 4.2mm 5mm;
             vertical-align: middle;
         }
         .item-row.item-row-sep td {
             border-top: 1px solid #edf1f5;
         }
-        .item-num-cell {
-            width: 12mm;
-        }
-        .item-num {
-            width: 8.5mm;
-            height: 8.5mm;
-            line-height: 8.5mm;
-            text-align: center;
+        .item-row td.item-num-cell {
+            width: 9mm;
+            height: 9mm;
+            padding: 0;
             border: 1px solid #e3e9ef;
             border-radius: 2mm;
             background: #f4f7f9;
+            text-align: center;
+            vertical-align: middle;
             font-size: 8pt;
             font-weight: bold;
+            line-height: 9mm;
             color: #0e2a47;
         }
         .item-name {
             margin: 0;
-            font-size: 10pt;
+            font-size: 10.5pt;
             font-weight: bold;
             color: #16283c;
         }
         .item-note {
             margin: 1mm 0 0;
-            font-size: 8.5pt;
+            font-size: 9pt;
             color: #66788c;
         }
         .item-amount {
             width: 42mm;
             text-align: right;
             white-space: nowrap;
-            font-size: 10.5pt;
+            font-size: 11pt;
             font-weight: bold;
             color: #0e2a47;
         }
@@ -298,7 +297,7 @@ $catatanRincian .= $rincianGaji
         /* ---------- Total ---------- */
         .total-block {
             margin-top: 6mm;
-            padding: 5mm 6.5mm;
+            padding: 4.5mm 6.5mm;
             border-radius: 3mm;
             background: #0e2a47;
             color: #ffffff;
@@ -321,7 +320,7 @@ $catatanRincian .= $rincianGaji
         }
         .total-label {
             margin: 0;
-            font-size: 7.5pt;
+            font-size: 8pt;
             font-weight: bold;
             letter-spacing: .13em;
             text-transform: uppercase;
@@ -330,14 +329,14 @@ $catatanRincian .= $rincianGaji
         .total-amount {
             margin: 1.5mm 0 0;
             font-family: 'dejavusans', Helvetica, Arial, sans-serif;
-            font-size: 21pt;
+            font-size: 22pt;
             font-weight: bold;
             white-space: nowrap;
             color: #ffffff;
         }
         .terbilang {
             margin: 0;
-            font-size: 8.5pt;
+            font-size: 9pt;
             font-style: italic;
             line-height: 1.6;
             color: #c9d8e6;
@@ -350,7 +349,7 @@ $catatanRincian .= $rincianGaji
         /* ---------- Payment + notes ---------- */
         .pay-grid {
             width: 100%;
-            margin-top: 7mm;
+            margin-top: 8mm;
             border-collapse: collapse;
         }
         .pay-grid td {
@@ -365,14 +364,21 @@ $catatanRincian .= $rincianGaji
             width: 52%;
         }
         .bank-card {
-            padding: 4mm 4.5mm;
-            border: 1px solid #e3e9ef;
-            border-radius: 2.5mm;
-            background: #f4f7f9;
+            width: 100%;
+            margin: 0;
+            border-collapse: separate;
+            border-spacing: 0;
             page-break-inside: avoid;
         }
+        .bank-card td {
+            padding: 9mm 6mm;
+            border: 1px solid #e3e9ef;
+            border-radius: 3mm;
+            background: #f4f7f9;
+            vertical-align: top;
+        }
         .bank-name {
-            font-size: 7.5pt;
+            font-size: 8pt;
             font-weight: bold;
             letter-spacing: .1em;
             text-transform: uppercase;
@@ -388,12 +394,12 @@ $catatanRincian .= $rincianGaji
         }
         .bank-owner {
             margin-top: 1mm;
-            font-size: 8.5pt;
+            font-size: 9pt;
             color: #66788c;
         }
         .note-text {
             margin: 0;
-            font-size: 9pt;
+            font-size: 9.5pt;
             line-height: 1.65;
             color: #3d4f63;
         }
@@ -401,7 +407,7 @@ $catatanRincian .= $rincianGaji
         /* ---------- Signatures ---------- */
         .signatures {
             width: 100%;
-            margin-top: 8mm;
+            margin-top: 9mm;
             border-collapse: collapse;
             page-break-inside: avoid;
         }
@@ -417,26 +423,21 @@ $catatanRincian .= $rincianGaji
         }
         .sig-role {
             margin: 0;
-            font-size: 7.5pt;
+            font-size: 8pt;
             font-weight: bold;
             letter-spacing: .13em;
             text-transform: uppercase;
             color: #66788c;
         }
         .sign-line {
-            width: 100%;
-            margin-top: 2mm;
+            width: 45mm;
+            margin-top: 21mm;
             border-collapse: collapse;
         }
-        .sign-line-cell {
-            height: 12mm;
-            padding: 0;
-            border-bottom: 1px solid #0e2a47;
-            font-size: 1px;
-        }
         .sign-name {
-            margin-top: 1.5mm;
-            font-size: 9.5pt;
+            padding: 2.5mm 0 0;
+            border-top: 0.4mm solid #0e2a47;
+            font-size: 10pt;
             font-weight: bold;
             color: #0e2a47;
         }
@@ -459,7 +460,7 @@ $catatanRincian .= $rincianGaji
             text-align: right;
         }
         .appendix-title {
-            margin: 3mm 0 0;
+            margin: 6mm 0 0;
             font-family: 'dejavusans', Helvetica, Arial, sans-serif;
             font-size: 15pt;
             font-weight: bold;
@@ -475,10 +476,10 @@ $catatanRincian .= $rincianGaji
             font-size: 8.5pt;
             color: #66788c;
         }
-        .appendix-ref strong {
-            display: block;
+        .appendix-ref-value {
             margin-top: .5mm;
-            font-size: 10pt;
+            font-size: 11pt;
+            font-weight: bold;
             color: #0e2a47;
         }
         .table-block {
@@ -564,6 +565,13 @@ $catatanRincian .= $rincianGaji
 
         /* Rincian gaji unit pribadi memuat total + tanda tangan di halaman
            yang sama, jadi matriksnya dibuat sedikit lebih rapat. */
+        .rincian-sheet .signatures {
+            margin-top: 5mm;
+        }
+        .rincian-sheet .sign-line {
+            margin-top: 12mm;
+        }
+
         .rincian-sheet .gaji-matrix {
             font-size: 8pt;
         }
@@ -596,13 +604,14 @@ $catatanRincian .= $rincianGaji
         /* ---------- Footer ---------- */
         .doc-foot {
             width: 100%;
+            margin-top: 9mm;
             border-collapse: collapse;
         }
         .doc-foot td {
             padding: 2.5mm 0 0;
             border-top: 1px solid #edf1f5;
             vertical-align: top;
-            font-size: 7.5pt;
+            font-size: 8pt;
             color: #93a3b4;
         }
         .doc-foot td.right {
@@ -632,6 +641,20 @@ $catatanRincian .= $rincianGaji
     </style>
 </head>
 <body>
+<htmlpagefooter name="docfooter">
+    <table class="doc-foot">
+        <tr>
+            <?php if ($rincianGaji): ?>
+                <td>Dokumen rincian gaji dibuat otomatis oleh ERP iClear.</td>
+                <td class="right"><?= esc($unit_nama ?? '') ?></td>
+            <?php else: ?>
+                <td>Dokumen ini dibuat otomatis oleh ERP iClear.</td>
+                <td class="right fno"><?= esc($invoice_no ?? '') ?></td>
+            <?php endif; ?>
+        </tr>
+    </table>
+</htmlpagefooter>
+<sethtmlpagefooter name="docfooter" value="on" />
 <?php if (! $rincianGaji): ?>
     <!-- ============ LEMBAR 1: INVOICE ============ -->
     <div class="sheet">
@@ -642,17 +665,14 @@ $catatanRincian .= $rincianGaji
                         <?= esc($brandUtama) ?><?php if ($brandAksen !== ''): ?> <span class="brand-accent"><?= esc($brandAksen) ?></span><?php endif; ?>
                     </div>
                     <div class="brand-addr">
-                        <?= $alamatUsahaHtml ?>
-                        <?php if (! empty($telp_usaha)): ?>
-                            <br>Telp. <?= esc($telp_usaha) ?>
-                        <?php endif; ?>
+                        <?= $alamatUsahaHtml ?><?php if (! empty($telp_usaha)): ?> &middot; Telp. <?= esc($telp_usaha) ?><?php endif; ?>
                     </div>
                 </td>
                 <td class="doc-head-right">
                     <span class="doc-label">Tagihan Internal</span>
                     <div class="inv-no">
-                        Invoice No.
-                        <strong><?= esc($invoice_no ?? '-') ?></strong>
+                        <div class="inv-no-label">Invoice No.</div>
+                        <div class="inv-no-value"><?= esc($invoice_no ?? '-') ?></div>
                     </div>
                 </td>
             </tr>
@@ -697,7 +717,7 @@ $catatanRincian .= $rincianGaji
         <div class="items">
             <table class="item-row">
                 <tr>
-                    <td class="item-num-cell"><div class="item-num">01</div></td>
+                    <td class="item-num-cell">01</td>
                     <td>
                         <div class="item-name">Royalti Perusahaan</div>
                     </td>
@@ -706,7 +726,7 @@ $catatanRincian .= $rincianGaji
             </table>
             <table class="item-row item-row-sep">
                 <tr>
-                    <td class="item-num-cell"><div class="item-num">02</div></td>
+                    <td class="item-num-cell">02</td>
                     <td>
                         <div class="item-name">Gaji Karyawan Cabang</div>
                         <div class="item-note">
@@ -722,7 +742,7 @@ $catatanRincian .= $rincianGaji
             </table>
             <table class="item-row item-row-sep">
                 <tr>
-                    <td class="item-num-cell"><div class="item-num">03</div></td>
+                    <td class="item-num-cell">03</td>
                     <td>
                         <div class="item-name">Gaji Head Office</div>
                         <div class="item-note">
@@ -758,11 +778,11 @@ $catatanRincian .= $rincianGaji
             <tr>
                 <td class="pay-left">
                     <div class="eyebrow">Pembayaran</div>
-                    <div class="bank-card">
+                    <table class="bank-card"><tr><td>
                         <div class="bank-name"><?= esc($bank['nama'] ?? '-') ?> &middot; TRANSFER BANK</div>
                         <div class="bank-acc"><?= esc($bank['norek'] ?? '-') ?></div>
                         <div class="bank-owner">a.n. <?= esc($bank['atas_nama'] ?? '-') ?></div>
-                    </div>
+                    </td></tr></table>
                 </td>
                 <td class="pay-right">
                     <div class="eyebrow">Catatan</div>
@@ -777,14 +797,12 @@ $catatanRincian .= $rincianGaji
             <tr>
                 <td class="sig">
                     <div class="sig-role">Finance</div>
-                    <table class="sign-line"><tr><td class="sign-line-cell">&nbsp;</td></tr></table>
-                    <div class="sign-name"><?= esc($finance_nama ?? '') ?></div>
+                    <table class="sign-line"><tr><td class="sign-name"><?= esc($finance_nama ?? '') ?></td></tr></table>
                 </td>
                 <td class="sig-gap"></td>
                 <td class="sig">
                     <div class="sig-role">Manager</div>
-                    <table class="sign-line"><tr><td class="sign-line-cell">&nbsp;</td></tr></table>
-                    <div class="sign-name"><?= esc($manager_nama ?? '') ?></div>
+                    <table class="sign-line"><tr><td class="sign-name"><?= esc($manager_nama ?? '') ?></td></tr></table>
                 </td>
             </tr>
         </table>
@@ -792,6 +810,7 @@ $catatanRincian .= $rincianGaji
 
     <?php if ($adaRincian): ?>
         <pagebreak />
+        <sethtmlpagefooter name="docfooter" value="on" />
 
         <!-- ============ LEMBAR 2: LAMPIRAN ============ -->
         <div class="sheet appendix-sheet">
@@ -804,8 +823,8 @@ $catatanRincian .= $rincianGaji
                     </td>
                     <td class="appendix-head-right">
                         <div class="appendix-ref">
-                            Rincian Gaji No.
-                            <strong><?= esc($invoice_no ?? '-') ?></strong>
+                            <div class="appendix-ref-label">Rincian Gaji No.</div>
+                            <div class="appendix-ref-value"><?= esc($invoice_no ?? '-') ?></div>
                         </div>
                     </td>
                 </tr>
@@ -860,10 +879,7 @@ $catatanRincian .= $rincianGaji
                         <?= esc($brandUtama) ?><?php if ($brandAksen !== ''): ?> <span class="brand-accent"><?= esc($brandAksen) ?></span><?php endif; ?>
                     </div>
                     <div class="brand-addr">
-                        <?= $alamatUsahaHtml ?>
-                        <?php if (! empty($telp_usaha)): ?>
-                            <br>Telp. <?= esc($telp_usaha) ?>
-                        <?php endif; ?>
+                        <?= $alamatUsahaHtml ?><?php if (! empty($telp_usaha)): ?> &middot; Telp. <?= esc($telp_usaha) ?><?php endif; ?>
                     </div>
                 </td>
                 <td class="doc-head-right">
@@ -951,14 +967,12 @@ $catatanRincian .= $rincianGaji
                 <tr>
                     <td class="sig">
                         <div class="sig-role">Finance</div>
-                        <table class="sign-line"><tr><td class="sign-line-cell">&nbsp;</td></tr></table>
-                        <div class="sign-name"><?= esc($finance_nama ?? '') ?></div>
+                        <table class="sign-line"><tr><td class="sign-name"><?= esc($finance_nama ?? '') ?></td></tr></table>
                     </td>
                     <td class="sig-gap"></td>
                     <td class="sig">
                         <div class="sig-role">Manager</div>
-                        <table class="sign-line"><tr><td class="sign-line-cell">&nbsp;</td></tr></table>
-                        <div class="sign-name"><?= esc($manager_nama ?? '') ?></div>
+                        <table class="sign-line"><tr><td class="sign-name"><?= esc($manager_nama ?? '') ?></td></tr></table>
                     </td>
                 </tr>
             </table>
@@ -967,22 +981,8 @@ $catatanRincian .= $rincianGaji
                 <strong>Catatan:</strong> Tidak ada rincian gaji pada periode ini.
             </div>
         <?php endif; ?>
+
     </div>
 <?php endif; ?>
-
-<htmlpagefooter name="docfooter">
-    <table class="doc-foot">
-        <tr>
-            <?php if ($rincianGaji): ?>
-                <td>Dokumen rincian gaji dibuat otomatis oleh ERP iClear.</td>
-                <td class="right"><?= esc($unit_nama ?? '') ?></td>
-            <?php else: ?>
-                <td>Dokumen ini dibuat otomatis oleh ERP iClear.</td>
-                <td class="right fno"><?= esc($invoice_no ?? '') ?></td>
-            <?php endif; ?>
-        </tr>
-    </table>
-</htmlpagefooter>
-<sethtmlpagefooter name="docfooter" value="on" />
 </body>
 </html>
