@@ -72,6 +72,8 @@ final class ModelServiceUnitFilterListTest extends CIUnitTestCase
             ['idservice' => 2, 'no_service' => 'SRV-2', 'created_at' => '2026-11-02 09:00:00', 'status_service' => 1, 'unit_idunit' => 2, 'pelanggan_id_pelanggan' => 1],
             ['idservice' => 3, 'no_service' => 'SRV-3', 'created_at' => '2026-11-03 09:00:00', 'status_service' => 1, 'unit_idunit' => 3, 'pelanggan_id_pelanggan' => 1],
             ['idservice' => 4, 'no_service' => 'SRV-4', 'created_at' => '2026-11-04 09:00:00', 'status_service' => 5, 'unit_idunit' => 1, 'pelanggan_id_pelanggan' => 1],
+            // Pelanggan 999 tidak ada: service lama tidak boleh hilang dari daftar.
+            ['idservice' => 5, 'no_service' => 'SRV-ORPHAN', 'created_at' => '2026-11-05 09:00:00', 'status_service' => 1, 'unit_idunit' => 1, 'pelanggan_id_pelanggan' => 999],
         ]);
     }
 
@@ -153,12 +155,43 @@ final class ModelServiceUnitFilterListTest extends CIUnitTestCase
         $unit = array_map(static fn ($row) => (int) $row->unit_idunit, $hasil['data']);
         sort($unit);
 
-        $this->assertSame([1, 1, 2], $unit);
+        $this->assertSame([1, 1, 1, 2], $unit);
     }
 
     public function testTotalRiwayatMengikutiScope(): void
     {
-        $this->assertSame(3, $this->model()->getRiwayatServiceTotal([1, 2]));
+        $this->assertSame(4, $this->model()->getRiwayatServiceTotal([1, 2]));
+    }
+
+    public function testRiwayatMenampilkanServiceTanpaPelanggan(): void
+    {
+        $hasil = $this->model()->getRiwayatServiceServerSide(0, 50, '', 0, 'desc', '', '', []);
+
+        $ids = array_map(static fn ($row) => (int) $row->idservice, $hasil['data']);
+        $this->assertContains(5, $ids, 'Service dengan pelanggan hilang harus tetap tampil.');
+
+        $row = null;
+        foreach ($hasil['data'] as $item) {
+            if ((int) $item->idservice === 5) {
+                $row = $item;
+                break;
+            }
+        }
+
+        $this->assertNotNull($row);
+        $this->assertNull($row->nama_pelanggan);
+    }
+
+    public function testProsesServiceMenampilkanServiceTanpaPelanggan(): void
+    {
+        if ($this->db->DBDriver !== 'MySQLi') {
+            $this->markTestSkipped('ProsesServiceAktifServerSide memakai DATEDIFF/NOW (MySQL).');
+        }
+
+        $hasil = $this->model()->ProsesServiceAktifServerSide(0, 50, '', 0, 'asc', '', '', []);
+        $ids = array_map(static fn ($row) => (int) $row->idservice, $hasil['data']);
+
+        $this->assertContains(5, $ids, 'Service proses dengan pelanggan hilang harus tetap tampil.');
     }
 
     public function testProsesServiceMengabaikanUnitSentinel(): void
@@ -174,7 +207,7 @@ final class ModelServiceUnitFilterListTest extends CIUnitTestCase
 
     public function testTotalProsesServiceMengikutiScope(): void
     {
-        $this->assertSame(2, $this->model()->ProsesServiceAktifTotal([1, 2]));
+        $this->assertSame(3, $this->model()->ProsesServiceAktifTotal([1, 2]));
     }
 
     public function testRiwayatMenyertakanStatusProsesDanUrutKolomBaru(): void
@@ -185,6 +218,6 @@ final class ModelServiceUnitFilterListTest extends CIUnitTestCase
         $this->assertArrayHasKey('status_proses', (array) $hasil['data'][0]);
 
         $ids = array_map(static fn ($row) => (int) $row->idservice, $hasil['data']);
-        $this->assertSame([4, 3, 2, 1], $ids);
+        $this->assertSame([5, 4, 3, 2, 1], $ids);
     }
 }

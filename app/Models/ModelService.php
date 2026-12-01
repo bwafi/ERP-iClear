@@ -240,7 +240,7 @@ class ModelService extends Model
     public function getRiwayatService()
     {
         return $this->select('service.*, pelanggan.nama as nama_pelanggan')
-            ->join('pelanggan', 'pelanggan.id_pelanggan = service.pelanggan_id_pelanggan')
+            ->join('pelanggan', 'pelanggan.id_pelanggan = service.pelanggan_id_pelanggan', 'left')
             ->findAll();
     }
 
@@ -393,7 +393,7 @@ class ModelService extends Model
                 service.tanggal_selesai,
                 pelanggan.nama as nama_pelanggan
             FROM service
-            JOIN pelanggan ON pelanggan.id_pelanggan = service.pelanggan_id_pelanggan
+            LEFT JOIN pelanggan ON pelanggan.id_pelanggan = service.pelanggan_id_pelanggan
             LEFT JOIN unit ON unit.idunit = service.unit_idunit
             WHERE {$whereClause}
             ORDER BY {$orderColumnName} {$orderDir}
@@ -407,7 +407,7 @@ class ModelService extends Model
 
         $countSql = "SELECT COUNT(*) as total
             FROM service
-            JOIN pelanggan ON pelanggan.id_pelanggan = service.pelanggan_id_pelanggan
+            LEFT JOIN pelanggan ON pelanggan.id_pelanggan = service.pelanggan_id_pelanggan
             WHERE {$whereClause}";
 
         $countQuery = $this->db->query($countSql, array_slice($params, 0, -2));
@@ -543,7 +543,7 @@ class ModelService extends Model
     public function getRiwayatServiceTanpaClaimGaransi()
     {
         return $this->select('service.*, pelanggan.nama as nama_pelanggan')
-            ->join('pelanggan', 'pelanggan.id_pelanggan = service.pelanggan_id_pelanggan')
+            ->join('pelanggan', 'pelanggan.id_pelanggan = service.pelanggan_id_pelanggan', 'left')
             ->where('(tanggal_claim_garansi IS NULL OR tanggal_claim_garansi = "0000-00-00" OR tanggal_claim_garansi = "1970-01-01")')
             ->findAll();
     }
@@ -582,7 +582,7 @@ class ModelService extends Model
         $threeMonthsAgo = date('Y-m-d', strtotime('-3 months'));
 
         return $this->select('service.*, pelanggan.nama as nama_pelanggan')
-            ->join('pelanggan', 'pelanggan.id_pelanggan = service.pelanggan_id_pelanggan')
+            ->join('pelanggan', 'pelanggan.id_pelanggan = service.pelanggan_id_pelanggan', 'left')
             ->groupStart()
             ->where('tanggal_selesai IS NULL')
             ->orWhere('tanggal_selesai', '0000-00-00')
@@ -596,7 +596,7 @@ class ModelService extends Model
     public function getExpiredproses()
     {
         return $this->select('service.*, pelanggan.nama as nama_pelanggan')
-            ->join('pelanggan', 'pelanggan.id_pelanggan = service.pelanggan_id_pelanggan')
+            ->join('pelanggan', 'pelanggan.id_pelanggan = service.pelanggan_id_pelanggan', 'left')
             ->groupStart()
             ->where('tanggal_bisa_diambil IS NULL', null, false)
             ->orWhere('tanggal_bisa_diambil', '0000-00-00')
@@ -619,7 +619,7 @@ class ModelService extends Model
         $threeMonthsAgo = date('Y-m-d', strtotime('-3 months'));
 
         return $this->select('service.*, pelanggan.nama as nama_pelanggan, akun.NAMA_AKUN as nama_service_by')
-            ->join('pelanggan', 'pelanggan.id_pelanggan = service.pelanggan_id_pelanggan')
+            ->join('pelanggan', 'pelanggan.id_pelanggan = service.pelanggan_id_pelanggan', 'left')
             ->join('akun', 'akun.ID_AKUN = service.service_by')
             ->groupStart()
             ->where('tanggal_selesai IS NULL')
@@ -852,7 +852,7 @@ class ModelService extends Model
     {
         // ambil semua data service dengan join nama pelanggan
         $services = $this->select('service.*, pelanggan.nama as nama_pelanggan')
-            ->join('pelanggan', 'pelanggan.id_pelanggan = service.pelanggan_id_pelanggan')
+            ->join('pelanggan', 'pelanggan.id_pelanggan = service.pelanggan_id_pelanggan', 'left')
             ->whereIn('status_service', [1, 2])
             ->findAll();
 
@@ -982,7 +982,7 @@ class ModelService extends Model
                     ELSE 2
                 END as rank
             FROM service
-            JOIN pelanggan ON pelanggan.id_pelanggan = service.pelanggan_id_pelanggan
+            LEFT JOIN pelanggan ON pelanggan.id_pelanggan = service.pelanggan_id_pelanggan
             LEFT JOIN unit ON unit.idunit = service.unit_idunit
             WHERE {$whereClause}
             ORDER BY {$orderByClause}
@@ -996,7 +996,7 @@ class ModelService extends Model
 
         $countSql = "SELECT COUNT(*) as total
             FROM service
-            JOIN pelanggan ON pelanggan.id_pelanggan = service.pelanggan_id_pelanggan
+            LEFT JOIN pelanggan ON pelanggan.id_pelanggan = service.pelanggan_id_pelanggan
             WHERE {$whereClause}";
 
         $countQuery = $this->db->query($countSql, array_slice($params, 0, -2));
@@ -1036,7 +1036,7 @@ class ModelService extends Model
     {
         // ambil semua data service dengan join nama pelanggan
         $services = $this->select('service.*, pelanggan.nama as nama_pelanggan')
-            ->join('pelanggan', 'pelanggan.id_pelanggan = service.pelanggan_id_pelanggan')
+            ->join('pelanggan', 'pelanggan.id_pelanggan = service.pelanggan_id_pelanggan', 'left')
             ->whereIn('status_service', [90, 91])
             ->findAll();
 
@@ -1077,7 +1077,7 @@ class ModelService extends Model
     {
         // Ambil data service dengan status 3
         $services = $this->select('service.*, pelanggan.nama as nama_pelanggan, unit.NAMA_UNIT as nama_unit')
-            ->join('pelanggan', 'pelanggan.id_pelanggan = service.pelanggan_id_pelanggan')
+            ->join('pelanggan', 'pelanggan.id_pelanggan = service.pelanggan_id_pelanggan', 'left')
             ->join('unit', 'unit.idunit = service.unit_idunit', 'left')
             ->whereIn('status_service', [3])
             ->findAll();
@@ -1120,7 +1120,7 @@ class ModelService extends Model
     public function ServiceSudahDiambil()
     {
         $services = $this->select('service.*, pelanggan.nama as nama_pelanggan')
-            ->join('pelanggan', 'pelanggan.id_pelanggan = service.pelanggan_id_pelanggan')
+            ->join('pelanggan', 'pelanggan.id_pelanggan = service.pelanggan_id_pelanggan', 'left')
             ->whereIn('status_service', [4])
             ->findAll();
 
@@ -1168,7 +1168,7 @@ class ModelService extends Model
                 service.garansi_hari,
                 DATEDIFF(NOW(), service.tanggal_selesai) as lama_service_days
             ')
-            ->join('pelanggan', 'pelanggan.id_pelanggan = service.pelanggan_id_pelanggan')
+            ->join('pelanggan', 'pelanggan.id_pelanggan = service.pelanggan_id_pelanggan', 'left')
             ->join('unit', 'unit.idunit = service.unit_idunit', 'left')
             ->where('service.status_service', 4);
 
