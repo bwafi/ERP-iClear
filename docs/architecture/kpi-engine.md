@@ -180,7 +180,7 @@ Dibandingkan untuk 19 karyawan × 3 context (gaji, penilaian_kinerja, slip_gaji)
 - `LegacyKpiCalculationService` hanya menjadi pembanding historis/regression, bukan jalur produksi.
 - `TutupKasir::assetberjalan()` masih menyimpan formula/query dashboard terpisah; insentif-nya memakai `KpiCalculationService::computeIncentive()`.
 - Manual KPI, evaluasi multi-periode, dan salary component tetap memiliki jalur/service masing-masing; lihat PRD Modul 08.
-- Catatan definisi: komponen KPI bernama “omzet” pada `OmsetTokoCalculator`/`OmsetCabangCalculator` dihitung dari gross profit (`SUM(sub_total - hpp_penjualan)`). Konfirmasi bisnis diperlukan bila label “omzet” harus berarti omzet penjualan (KPI-06).
+- Catatan definisi: komponen KPI bernama “omzet” pada `OmsetTokoCalculator`/`OmsetCabangCalculator` dihitung dari gross profit (`SUM(sub_total - hpp_penjualan)`) dikurangi HPP Klaim dan refund garansi, sama dengan `/omset_bulanan`. Label “omzet” di sini secara bisnis berarti omset net, bukan omzet penjualan (KPI-06, dikonfirmasi 1 Des 2026).
 
 ---
 

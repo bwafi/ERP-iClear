@@ -6,8 +6,10 @@ use App\Models\ModelDetailPenjualan;
 
 /**
  * Omzet harian ERP = SUM(detail_penjualan.sub_total - detail_penjualan.hpp_penjualan)
- * per unit per hari — mengikuti definisi OmsetCabangCalculator yang dipakai
- * modul Omset Cabang/Hari Ini dan insentif (bukan penjualan.total_penjualan).
+ * per unit per hari (bukan penjualan.total_penjualan). Dipakai sebagai
+ * pembanding omzet harian Finance, sehingga HPP Klaim tidak dikurangkan di
+ * sini; KPI omset karyawan memakai OmsetTokoCalculator/OmsetCabangCalculator
+ * yang sudah mengurangi HPP Klaim seperti /omset_bulanan.
  */
 class OmsetDailyCalculator implements FinanceCalculatorInterface
 {

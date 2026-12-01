@@ -36,6 +36,12 @@ class OmsetCabangCalculator implements KpiCalculatorInterface
             ->first();
 
         $omset = (float) ($result->total_omset ?? 0);
+
+        // Sama dengan /omset_bulanan: HPP Klaim sparepart rusak/tidak bisa
+        // retur mengurangi omset pada tanggal_hpp_klaim.
+        $omset -= (new \App\Models\ModelHppKlaimLoss())
+            ->getTotalLoss($startDate, $endDate, (int) $unitId);
+
         $omset -= (new \App\Models\ModelRefundGaransiLoss())
             ->getTotal($startDate, $endDate, (int) $unitId);
 

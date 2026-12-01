@@ -55,13 +55,40 @@ class ModelHppKlaimLoss extends Model
             ->getResult();
     }
 
+    /**
+     * Total HPP klaim untuk omset/laba. Hanya butuh tabel inti; join nama
+     * barang/teknisi/unit tidak diperlukan untuk penjumlahan.
+     *
+     * Tabel yang belum tersedia (mis. schema test parsial) dianggap 0,
+     * pola yang sama dengan fallback kolom di `ModelRefundGaransiLoss`.
+     */
     public function getTotalLoss($start, $end, $unitId = null, $teknisiId = null): int
     {
-        $total = 0;
-        foreach ($this->getLoss($start, $end, $unitId, $teknisiId) as $row) {
-            $total += (int) $row->total;
+        if (
+            ! $this->db->tableExists('service_sparepart')
+            || ! $this->db->tableExists('service')
+        ) {
+            return 0;
         }
 
-        return $total;
+        $builder = $this->db->table('service_sparepart sp')
+            ->select('COALESCE(SUM(sp.hpp_omset_garansi * sp.jumlah_tambahan_garansi), 0) AS total')
+            ->join('service s', 's.idservice = sp.service_idservice')
+            ->whereIn('sp.status_retur', ['tidak_bisa', 'ditolak'])
+            ->where('sp.jumlah_tambahan_garansi >', 0)
+            ->where('sp.tanggal_hpp_klaim >=', $start)
+            ->where('sp.tanggal_hpp_klaim <=', $end);
+
+        if ($unitId !== null && $unitId !== '' && (int) $unitId !== 0) {
+            $builder->where('COALESCE(sp.unit_idunit, s.unit_idunit)', (int) $unitId);
+        }
+
+        if ($teknisiId !== null && $teknisiId !== '' && (int) $teknisiId !== 0) {
+            $builder->where('s.service_by', (int) $teknisiId);
+        }
+
+        $row = $builder->get()->getRow();
+
+        return (int) ($row->total ?? 0);
     }
 }

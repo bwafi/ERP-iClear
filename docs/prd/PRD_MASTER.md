@@ -55,8 +55,8 @@ Baseline repository yang diverifikasi: **88 controller · 127 model · 86 servic
 ### 3.5 Audit & Anti-Double-Counting
 - Hutang/piutang terpusat memiliki guard double counting pada jalur authoritative. Projection dari pembelian memakai `total_transaksi` dengan `total_dibayar = total_transaksi − sisa`, sehingga konsisten untuk pembelian sebagian (PI-05/HP-01 selesai).
 - Detail penjualan bundle menulis `sub_total` penuh untuk setiap komponen; laporan yang menjumlahkan `detail_penjualan.sub_total` dapat menggandakan omzet (SL-03).
-- KPI memakai sumber achievement (rekap/lead/snapshot) pada engine aktif `KpiCalculationService`; sebagian istilah “omzet” sebenarnya berarti gross profit (KPI-06).
-- Refund garansi mengurangi KPI omset Toko/Cabang/Teknisi pada bulan `refund_garansi_tanggal`, sedangkan HPP sparepart rusak tetap memakai `hpp_omset_garansi`/`tanggal_hpp_klaim` dan hanya mengurangi Omset Teknisi. — `ModelRefundGaransiLoss`; test `GaransiRefundKpiTest`.
+- KPI memakai sumber achievement (rekap/lead/snapshot) pada engine aktif `KpiCalculationService`; istilah “omzet” pada KPI berarti gross profit dikurangi HPP Klaim dan refund garansi, sama dengan `/omset_bulanan` (KPI-06 dikonfirmasi 1 Des 2026).
+- Refund garansi mengurangi KPI omset Toko/Cabang/Teknisi pada bulan `refund_garansi_tanggal`; HPP sparepart rusak memakai `hpp_omset_garansi`/`tanggal_hpp_klaim` dan juga mengurangi Omset Toko/Cabang/Teknisi. — `ModelRefundGaransiLoss`, `ModelHppKlaimLoss`; test `GaransiRefundKpiTest`.
 
 ## 4. Matriks Cakupan Verifikasi
 

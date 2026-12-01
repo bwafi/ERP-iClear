@@ -152,12 +152,13 @@ final class GaransiRefundKpiTest extends CIUnitTestCase
         $this->assertSame(400000.0, (new OmsetTeknisiCalculator())->calculate(7, 203, 10, 2026));
     }
 
-    public function testHppKlaimTetapMengurangiTeknisiSaja(): void
+    public function testHppKlaimMengurangiTokoCabangDanTeknisi(): void
     {
         $this->seed(204, 100000, 0, 10000);
 
-        $this->assertSame(700000.0, (new OmsetTokoCalculator())->calculate(7, 204, 10, 2026));
-        $this->assertSame(700000.0, (new OmsetCabangCalculator())->calculate(7, 204, 10, 2026));
+        // Sama dengan /omset_bulanan: gross 800.000 - refund 100.000 - HPP klaim 10.000.
+        $this->assertSame(690000.0, (new OmsetTokoCalculator())->calculate(7, 204, 10, 2026));
+        $this->assertSame(690000.0, (new OmsetCabangCalculator())->calculate(7, 204, 10, 2026));
         $this->assertSame(390000.0, (new OmsetTeknisiCalculator())->calculate(7, 204, 10, 2026));
     }
 

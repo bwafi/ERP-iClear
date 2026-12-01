@@ -1505,8 +1505,9 @@ class KpiCalculationService
     /**
      * Insentif HO (Oktober 2026+).
      *
-     * Basis omzet = gross profit (`SUM(sub_total - hpp_penjualan)`), sama dengan
-     * calculator OMSET_TOKO / Rincian Omset Cabang di /penilaian_kinerja:
+     * Basis omzet = omset net (`SUM(sub_total - hpp_penjualan)` − HPP Klaim −
+     * refund garansi), sama dengan calculator OMSET_TOKO / Rincian Omset
+     * Cabang di /penilaian_kinerja dan /omset_bulanan:
      *   - Pool cabang = rate × Σ omzet cabang yang mencapai target OMSET_TOKO.
      *     rate = 1,5% bila ≥ 3 cabang capai, selain itu 1% — satu rate untuk
      *     semua cabang yang capai (bukan 1% + 1,5%).
