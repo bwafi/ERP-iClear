@@ -87,20 +87,18 @@ class HoSalaryDistributionService
             ->get()
             ->getResultArray();
 
-        // 3. Ambil data payroll aktual (finance_payroll) untuk HO karyawan
-        $from = $bulan . '-01';
-        $to   = date('Y-m-t', strtotime($from));
+        // 3. Ambil data payroll aktual (finance_payroll) untuk HO karyawan.
+        // Periode gaji, bukan tanggal bayar: gaji November yang dibayar
+        // 1 Desember tetap dibebankan ke periode November.
         $hoIds = array_column($hoEmployees, 'ID_AKUN');
 
         $payrollActual = [];
         if ($hoIds) {
-            $rows = $this->db->table('finance_payroll')
+            $builder = $this->db->table('finance_payroll')
                 ->select('pegawai_id, total, potongan_kasbon, potongan_lain, bonus_lain, total_bersih, status')
-                ->whereIn('pegawai_id', $hoIds)
-                ->where('due_date >=', $from)
-                ->where('due_date <=', $to)
-                ->get()
-                ->getResultArray();
+                ->whereIn('pegawai_id', $hoIds);
+            \App\Models\ModelFinancePayroll::scopePeriode($builder, $bulan);
+            $rows = $builder->get()->getResultArray();
 
             foreach ($rows as $r) {
                 $payrollActual[(int)$r['pegawai_id']] = [

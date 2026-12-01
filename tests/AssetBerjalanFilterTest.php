@@ -117,8 +117,9 @@ class AssetBerjalanFilterTest extends CIUnitTestCase
                 incentive_group_id INT NULL, is_active INT NULL)');
         $q('CREATE TABLE finance_payroll (
                 id INTEGER PRIMARY KEY AUTO_INCREMENT, pegawai_id INT NULL, unit_id INT NULL,
-                total REAL NULL, potongan_kasbon REAL NULL, potongan_lain REAL NULL,
-                bonus_lain REAL NULL, total_bersih REAL NULL, status TEXT NULL, due_date TEXT NULL)');
+                periode CHAR(7) NULL, total REAL NULL, potongan_kasbon REAL NULL,
+                potongan_lain REAL NULL, bonus_lain REAL NULL, total_bersih REAL NULL,
+                status TEXT NULL, due_date TEXT NULL)');
         $q('CREATE TABLE stok_opname_periode (
                 id INTEGER PRIMARY KEY AUTO_INCREMENT, unit_idunit INT NULL, tanggal TEXT NULL,
                 status TEXT NULL, terisi_barang INT NULL, total_barang INT NULL)');

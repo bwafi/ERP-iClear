@@ -105,8 +105,9 @@ class Payroll extends BaseController
             ->join('akun a', 'a.ID_AKUN = fp.pegawai_id', 'left');
 
         if (!$showAll) {
-            $builder->where('fp.due_date >=', $from)
-                ->where('fp.due_date <=', $to);
+            // Periode gaji, bukan tanggal bayar: gaji November yang dibayar
+            // 1 Desember tetap tampil di filter November.
+            \App\Models\ModelFinancePayroll::scopePeriode($builder, $bulan, 'fp.');
         }
 
         $payrollItems = $builder
@@ -550,10 +551,12 @@ class Payroll extends BaseController
             'notes'    => $notes,
         ]);
 
-        // Penyesuaian manual (potongan SP / bonus) untuk bulan
-        // berjalan. Satu baris per karyawan per periode per jenis; nominal 0
-        // menghapus baris jenis tersebut.
-        $period = substr($dueDate, 0, 7);
+        // Penyesuaian manual (potongan SP / bonus) mengikuti periode gaji
+        // baris payroll, bukan tanggal bayar. Gaji November yang dibayar
+        // 1 Desember tetap masuk periode 2026-11.
+        // Satu baris per karyawan per periode per jenis; nominal 0 menghapus
+        // baris jenis tersebut.
+        $period = \App\Models\ModelFinancePayroll::periodeOf($row);
         $adjustmentModel = new \App\Models\ModelPayrollAdjustment();
 
         foreach (['potongan', 'bonus'] as $jenis) {
@@ -720,8 +723,9 @@ class Payroll extends BaseController
         $totalBersih = (int) ($row->total ?? 0) - $potonganKasbon;
         $potonganLain = 0;
         $bonusLain = 0;
+        // Periode penyesuaian mengikuti periode gaji, bukan tanggal bayar.
+        $period = \App\Models\ModelFinancePayroll::periodeOf($row);
         try {
-            $period = substr((string) $row->due_date, 0, 7);
             $adjustmentModel = new \App\Models\ModelPayrollAdjustment();
             $potonganLain = (int) $adjustmentModel->totalForPeriod((int) $row->pegawai_id, $period, \App\Models\ModelPayrollAdjustment::POTONGAN);
             $bonusLain = (int) $adjustmentModel->totalForPeriod((int) $row->pegawai_id, $period, \App\Models\ModelPayrollAdjustment::BONUS);
@@ -740,7 +744,7 @@ class Payroll extends BaseController
         // Distribusi gaji HO di-cache per periode; tanpa ini panel dan invoice
         // masih memakai snapshot sebelum pembayaran sampai TTL 5 menit habis.
         \App\Services\Payroll\HoSalaryDistributionService::invalidateCache(
-            substr((string) $row->due_date, 0, 7)
+            $period
         );
 
         $pesan = 'Payroll ditandai sudah dibayar (' . $paidDate . ').';

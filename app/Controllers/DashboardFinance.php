@@ -227,12 +227,16 @@ class DashboardFinance extends BaseController
         $total = $this->parseRupiah($post['total'] ?? '');
         $notes = (string) ($post['notes'] ?? '');
         $pegawaiId = (int) ($post['pegawai_id'] ?? 0) ?: null;
+        $periode = trim((string) ($post['periode'] ?? ''));
 
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dueDate)) {
             return redirect()->back()->with('gagal', 'Tanggal jatuh tempo tidak valid.');
         }
         if ($paidDate !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $paidDate)) {
             return redirect()->back()->with('gagal', 'Tanggal bayar tidak valid.');
+        }
+        if ($periode !== '' && !preg_match('/^\d{4}-\d{2}$/', $periode)) {
+            return redirect()->back()->with('gagal', 'Bulan payroll tidak valid.');
         }
 
         $allowedIds = array_map('intval', array_column(
@@ -249,7 +253,9 @@ class DashboardFinance extends BaseController
             $total,
             $paidDate !== '' ? $paidDate : null,
             $notes,
-            $pegawaiId
+            $pegawaiId,
+            'manual',
+            $periode !== '' ? $periode : null
         );
 
         return redirect()->back()->with('sukses', 'Catatan payroll tersimpan (jatuh tempo ' . $dueDate . ').');

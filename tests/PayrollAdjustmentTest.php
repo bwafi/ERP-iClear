@@ -75,7 +75,7 @@ final class PayrollAdjustmentTest extends CIUnitTestCase
                 refund_garansi_tanggal TEXT NULL)');
         $q('CREATE TABLE finance_payroll (
                 id INT PRIMARY KEY AUTO_INCREMENT, unit_id INT NULL,
-                pegawai_id INT NULL, due_date DATE NULL, paid_date DATE NULL,
+                pegawai_id INT NULL, periode CHAR(7) NULL, due_date DATE NULL, paid_date DATE NULL,
                 status VARCHAR(20) NULL, total BIGINT NULL,
                 potongan_kasbon BIGINT NULL, potongan_lain BIGINT NULL,
                 bonus_lain BIGINT NULL, total_bersih BIGINT NULL,

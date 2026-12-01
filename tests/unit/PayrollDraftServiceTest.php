@@ -55,6 +55,7 @@ class PayrollDraftServiceTest extends CIUnitTestCase
                 id INT PRIMARY KEY AUTO_INCREMENT,
                 unit_id INT NULL,
                 pegawai_id INT NULL,
+                periode CHAR(7) NULL,
                 due_date TEXT NULL,
                 status TEXT NULL,
                 total REAL NULL,

@@ -118,8 +118,9 @@ final class PenilaianThpMatchesSlipTest extends CIUnitTestCase
                 unit_id INT NULL)');
         $q('CREATE TABLE finance_payroll (
                 id INTEGER PRIMARY KEY AUTO_INCREMENT, pegawai_id INT NULL,
-                unit_id INT NULL, status TEXT NULL, due_date TEXT NULL,
-                total REAL NULL, total_bersih REAL NULL, potongan_kasbon REAL NULL)');
+                unit_id INT NULL, status TEXT NULL, periode CHAR(7) NULL,
+                due_date TEXT NULL, total REAL NULL, total_bersih REAL NULL,
+                potongan_kasbon REAL NULL)');
 
         // Mesin gaji: tanpa KPI/evaluasi → skor 0, gaji murni dari struktur.
         $q('CREATE TABLE incentive_members (

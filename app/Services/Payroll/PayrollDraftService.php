@@ -46,9 +46,8 @@ class PayrollDraftService
                 throw new \InvalidArgumentException('Format bulan harus YYYY-MM.');
             }
 
-            $from = $bulan . '-01';
-            $builder->where('fp.due_date >=', $from)
-                ->where('fp.due_date <=', date('Y-m-t', strtotime($from)));
+            // Periode gaji, bukan tanggal bayar.
+            \App\Models\ModelFinancePayroll::scopePeriode($builder, $bulan, 'fp.');
         }
 
         if (! empty($filter['hanya_nonaktif'])) {

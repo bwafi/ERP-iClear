@@ -12,6 +12,7 @@ class ModelFinancePayroll extends Model
     protected $allowedFields = [
         'unit_id',
         'pegawai_id',
+        'periode',
         'due_date',
         'paid_date',
         'status',
@@ -28,6 +29,52 @@ class ModelFinancePayroll extends Model
     protected $useTimestamps = true;
     protected $createdField = 'created_at';
     protected $updatedField = 'updated_at';
+
+    /**
+     * Periode gaji (YYYY-MM) dari satu baris payroll.
+     *
+     * `due_date` hanyalah tanggal bayar dan boleh jatuh di bulan berikutnya
+     * (mis. gaji November dibayar 1 Desember). Baris lama sebelum kolom
+     * `periode` ada tetap didukung lewat fallback ke bulan `due_date`.
+     *
+     * @param object|array $row
+     */
+    public static function periodeOf($row): string
+    {
+        $periode = trim((string) (is_array($row) ? ($row['periode'] ?? '') : ($row->periode ?? '')));
+        if (preg_match('/^\d{4}-\d{2}$/', $periode) === 1) {
+            return $periode;
+        }
+
+        $dueDate = (string) (is_array($row) ? ($row['due_date'] ?? '') : ($row->due_date ?? ''));
+
+        return preg_match('/^\d{4}-\d{2}-\d{2}$/', $dueDate) === 1
+            ? substr($dueDate, 0, 7)
+            : '';
+    }
+
+    /**
+     * Batasi query builder ke satu periode gaji.
+     *
+     * Baris lama yang `periode`-nya masih NULL dicocokkan lewat rentang
+     * `due_date` supaya data sebelum migrasi tidak hilang dari daftar.
+     *
+     * @param \CodeIgniter\Database\BaseBuilder $builder
+     */
+    public static function scopePeriode($builder, string $periode, string $prefix = ''): void
+    {
+        $from = $periode . '-01';
+        $to   = date('Y-m-t', strtotime($from));
+
+        $builder->groupStart()
+            ->where($prefix . 'periode', $periode)
+            ->orGroupStart()
+                ->where($prefix . 'periode', null)
+                ->where($prefix . 'due_date >=', $from)
+                ->where($prefix . 'due_date <=', $to)
+            ->groupEnd()
+        ->groupEnd();
+    }
 
     public function getByUnitAndRange(int $unitId, string $startDate, string $endDate): array
     {

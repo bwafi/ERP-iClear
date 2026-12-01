@@ -693,6 +693,12 @@ $fmtTanggal = static function ($value): string {
                         </div>
 
                         <div class="col-md-6">
+                            <label class="form-label fw-semibold">Bulan Payroll</label>
+                            <input type="month" class="form-control" name="periode" value="<?= esc($bulan !== '' ? $bulan : date('Y-m')) ?>" required>
+                            <div class="form-text">Periode gaji; boleh berbeda dari tanggal bayar.</div>
+                        </div>
+
+                        <div class="col-md-6">
                             <label class="form-label fw-semibold">Jatuh Tempo (Jadwal Gajian)</label>
                             <input type="date" class="form-control" name="due_date" value="<?= esc(($show_all ? date('Y-m') : $bulan)) ?>-25" required>
                         </div>

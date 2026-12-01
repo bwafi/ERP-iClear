@@ -2413,17 +2413,21 @@ class PenilaianKPI extends BaseController
                 ->total ?? 0);
         };
 
+        // Periode penilaian = periode gaji. Gaji November yang dibayar
+        // 1 Desember tetap dibaca sebagai periode 2026-11.
+        $period = ($tahun ?: date('Y')) . '-' . str_pad((string) ($bulan ?: date('m')), 2, '0', STR_PAD_LEFT);
+
         // Periode yang payrollnya sudah dibayar memakai potongan kasbon yang
         // benar-benar terjadi (termasuk 0). Sisa outstanding saat ini bisa
         // sudah lunas, atau berisi kasbon baru yang bukan milik periode ini.
         $kasbon = null;
         try {
-            $paid = $this->db->table('finance_payroll')
+            $builder = $this->db->table('finance_payroll')
                 ->select('potongan_kasbon')
                 ->where('pegawai_id', $employeeId)
-                ->where('status', 'dibayar')
-                ->where('due_date >=', $startMonth)
-                ->where('due_date <=', $endMonth)
+                ->where('status', 'dibayar');
+            \App\Models\ModelFinancePayroll::scopePeriode($builder, $period);
+            $paid = $builder
                 ->orderBy('id', 'DESC')
                 ->get()->getRow();
             if ($paid !== null) {
@@ -2442,7 +2446,6 @@ class PenilaianKPI extends BaseController
         }
 
         // Penyesuaian manual (SP / bonus kinerja) untuk periode yang sama.
-        $period = ($tahun ?: date('Y')) . '-' . str_pad((string) ($bulan ?: date('m')), 2, '0', STR_PAD_LEFT);
         $potonganKeterangan = '';
         $bonusKeterangan = '';
         try {

@@ -408,10 +408,20 @@ class FinanceKpiCalculationService
      * sebelumnya, 'auto' untuk draft yang disusun PayrollGenerator dari
      * salary_structures.
      */
-    public function savePayroll(int $unitId, string $dueDate, float $total, ?string $paidDate = null, string $notes = '', ?int $pegawaiId = null, string $sumber = 'manual'): bool
+    public function savePayroll(int $unitId, string $dueDate, float $total, ?string $paidDate = null, string $notes = '', ?int $pegawaiId = null, string $sumber = 'manual', ?string $periode = null): bool
     {
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dueDate)) {
             throw new \InvalidArgumentException('due_date tidak valid.');
+        }
+
+        // Periode gaji boleh berbeda dari tanggal bayar (gaji November dibayar
+        // 1 Desember). Bila tidak diisi, pakai bulan due_date seperti perilaku lama.
+        $periode = trim((string) $periode);
+        if ($periode === '') {
+            $periode = substr($dueDate, 0, 7);
+        }
+        if (!preg_match('/^\d{4}-\d{2}$/', $periode)) {
+            throw new \InvalidArgumentException('periode tidak valid.');
         }
 
         $status = 'rencana';
@@ -425,6 +435,7 @@ class FinanceKpiCalculationService
         return $this->payrollModel->insert([
             'unit_id'     => $unitId,
             'pegawai_id'  => $pegawaiId,
+            'periode'     => $periode,
             'due_date'    => $dueDate,
             'paid_date'   => $paidDate,
             'status'      => $status,

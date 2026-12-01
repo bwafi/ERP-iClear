@@ -104,7 +104,10 @@ class PayrollGenerator
 
         $unitIds = array_values(array_filter(array_map('intval', (array) ($options['unit_ids'] ?? []))));
         $overwrite = (bool) ($options['overwrite'] ?? false);
-        $sudah  = $this->daftarSudahAda($from, $to);
+        // Periode gaji = bulan yang disusun. `due_date` hanya tanggal bayar,
+        // jadi dedup tidak boleh memakai rentang due_date (gaji November yang
+        // dibayar 1 Desember akan terlihat sebagai periode berbeda).
+        $sudah  = $this->daftarSudahAda($bulan);
         $lembur = $this->lemburPeriode($bulan, $from, $to);
 
         $hasil = [
@@ -124,7 +127,7 @@ class PayrollGenerator
         // Draft pegawai yang sudah nonaktif/resign tidak boleh tertinggal
         // sebagai baris 'rencana'. Riwayat 'dibayar' tetap utuh.
         if ($overwrite) {
-            $hasil['dihapus'] += $this->hapusDraftPegawaiNonaktif($from, $to, $unitIds);
+            $hasil['dihapus'] += $this->hapusDraftPegawaiNonaktif($bulan, $unitIds);
         }
 
         foreach ($this->daftarKaryawan($unitIds) as $karyawan) {
@@ -141,12 +144,11 @@ class PayrollGenerator
                 // boleh tertinggal; hanya 'rencana' yang dihapus, riwayat
                 // 'dibayar' tetap utuh.
                 if ($overwrite) {
-                    $this->db->table('finance_payroll')
+                    $builder = $this->db->table('finance_payroll')
                         ->where('pegawai_id', $id)
-                        ->where('due_date >=', $from)
-                        ->where('due_date <=', $to)
-                        ->where('status', 'rencana')
-                        ->delete();
+                        ->where('status', 'rencana');
+                    ModelFinancePayroll::scopePeriode($builder, $bulan);
+                    $builder->delete();
                     $hasil['dihapus'] += $this->db->affectedRows();
                 }
 
@@ -222,6 +224,7 @@ class PayrollGenerator
             // pernah dapat payroll.
             if ($existing !== null) {
                 $tersimpan = $this->payrollModel->update($existing['id'], [
+                    'periode'  => $bulan,
                     'due_date' => $dueDate,
                     'total'    => $total,
                     'notes'    => $notes,
@@ -232,6 +235,7 @@ class PayrollGenerator
                 $tersimpan = $this->payrollModel->insert([
                     'unit_id'    => (int) $karyawan['ID_UNIT'],
                     'pegawai_id' => $id,
+                    'periode'    => $bulan,
                     'due_date'   => $dueDate,
                     'paid_date'  => null,
                     'status'     => 'rencana',
@@ -458,19 +462,19 @@ class PayrollGenerator
      * unit lain. Akun tanpa baris di tabel akun (mis. payroll manual lama)
      * tidak ikut karena join-nya inner.
      */
-    protected function hapusDraftPegawaiNonaktif(string $from, string $to, array $unitIds): int
+    protected function hapusDraftPegawaiNonaktif(string $bulan, array $unitIds): int
     {
         $builder = $this->db->table('finance_payroll fp')
             ->select('fp.id')
             ->join('akun a', 'a.ID_AKUN = fp.pegawai_id', 'inner')
             ->where('fp.status', 'rencana')
-            ->where('fp.due_date >=', $from)
-            ->where('fp.due_date <=', $to)
             ->where(
                 "NOT (a.STATUS_PEGAWAI = 1 AND (a.deleted IS NULL OR a.deleted = ''))",
                 null,
                 false
             );
+
+        ModelFinancePayroll::scopePeriode($builder, $bulan, 'fp.');
 
         if ($unitIds !== []) {
             $builder->whereIn('fp.unit_id', $unitIds);
@@ -508,25 +512,25 @@ class PayrollGenerator
     }
 
     /**
-     * Karyawan yang sudah punya baris payroll di rentang bulan ini.
+     * Karyawan yang sudah punya baris payroll di periode ini.
      *
      * Yang dicari per karyawan, bukan per unit: satu karyawan bisa punya
      * lebih dari satu pembayaran dalam sebulan (mis. gaji pokok dibayar
      * terpisah dari tunjangan), jadi seluruh barisnya dihitung sebagai
      * "sudah ada".
      */
-    protected function daftarSudahAda(string $from, string $to): array
+    protected function daftarSudahAda(string $bulan): array
     {
         $ada = [];
 
         // Satu karyawan bisa punya lebih dari satu baris dalam sebulan (mis.
         // gaji pokok dibayar terpisah dari tunjangan). Yang ditimpa hanya
         // baris pertama; baris lain dibiarkan.
-        $rows = $this->db->table('finance_payroll')
+        $builder = $this->db->table('finance_payroll')
             ->select('id, pegawai_id, status, sumber, due_date, total')
-            ->where('due_date >=', $from)
-            ->where('due_date <=', $to)
-            ->where('pegawai_id IS NOT', null)
+            ->where('pegawai_id IS NOT', null);
+        ModelFinancePayroll::scopePeriode($builder, $bulan);
+        $rows = $builder
             ->orderBy('id', 'ASC')
             ->get()
             ->getResultArray();

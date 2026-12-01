@@ -69,10 +69,11 @@ class PayrollGeneratorUnitTest extends CIUnitTestCase
 
         $q('CREATE TABLE finance_payroll (
                 id INT PRIMARY KEY AUTO_INCREMENT, unit_id INT NULL,
-                pegawai_id INT NULL, due_date TEXT NULL, paid_date TEXT NULL,
-                status TEXT NULL, total REAL NULL, potongan_kasbon REAL NULL,
-                total_bersih REAL NULL, notes TEXT NULL, created_by INT NULL,
-                sumber TEXT NULL, created_at TEXT NULL, updated_at TEXT NULL)');
+                pegawai_id INT NULL, periode TEXT NULL, due_date TEXT NULL,
+                paid_date TEXT NULL, status TEXT NULL, total REAL NULL,
+                potongan_kasbon REAL NULL, total_bersih REAL NULL,
+                notes TEXT NULL, created_by INT NULL, sumber TEXT NULL,
+                created_at TEXT NULL, updated_at TEXT NULL)');
 
         $q('CREATE TABLE salary_components (
                 id INT PRIMARY KEY, code TEXT NULL, name TEXT NULL,
@@ -223,6 +224,41 @@ class PayrollGeneratorUnitTest extends CIUnitTestCase
         $this->assertSame('rencana', $row->status, 'status tidak berubah');
         $this->assertStringContainsString('Gaji Pokok', (string) $row->notes);
         $this->assertSame(1, $this->db->table('finance_payroll')->countAllResults(), 'tetap satu baris');
+    }
+
+    /**
+     * Periode gaji = bulan yang disusun, bukan bulan due_date.
+     *
+     * Gaji September yang dibayar 1 Oktober tetap periode September; generate
+     * ulang dengan due_date 1 Oktober harus memperbarui baris yang sama,
+     * bukan membuat baris kedua.
+     */
+    public function testGenerateDenganDueDateBulanLainTidakMembuatBarisGanda(): void
+    {
+        // Gaji September dibayar 1 Oktober (due_date di luar bulan periode).
+        (new PayrollGenerator())->generate('2026-09', [
+            'unit_ids'  => [3],
+            'due_date'  => '2026-10-01',
+            'overwrite' => true,
+        ]);
+
+        // Susun ulang periode yang sama dengan tanggal bayar lain.
+        $hasil = (new PayrollGenerator())->generate('2026-09', [
+            'unit_ids'  => [3],
+            'due_date'  => '2026-09-30',
+            'overwrite' => true,
+        ]);
+
+        $this->assertSame(0, $hasil['created'], 'tidak boleh membuat baris baru');
+        $this->assertSame(1, $hasil['updated'], 'baris periode September harus diperbarui');
+
+        $rows = $this->db->table('finance_payroll')
+            ->where('pegawai_id', 501)
+            ->get()->getResult();
+
+        $this->assertCount(1, $rows, 'satu karyawan hanya punya satu baris untuk periode September');
+        $this->assertSame('2026-09', $rows[0]->periode, 'periode mengikuti bulan payroll');
+        $this->assertSame('2026-09-30', $rows[0]->due_date, 'due_date mengikuti tanggal bayar terbaru');
     }
 
     /** Payroll yang sudah dibayar tidak boleh ditimpa. */

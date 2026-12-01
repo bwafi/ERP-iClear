@@ -722,6 +722,10 @@
                                 <form method="post" action="<?= base_url('finance/entry/payroll') ?>" class="row g-2 align-items-end">
                                     <input type="hidden" name="unit_id" value="<?= (int) $unit_id ?>">
                                     <div class="col-md-2">
+                                        <label class="form-label small">Bulan Payroll</label>
+                                        <input type="month" class="form-control form-control-sm" name="periode" required value="<?= esc($month) ?>">
+                                    </div>
+                                    <div class="col-md-2">
                                         <label class="form-label small">Jatuh Tempo</label>
                                         <input type="date" class="form-control form-control-sm" name="due_date" required value="<?= esc($month) ?>-25">
                                     </div>
@@ -733,7 +737,7 @@
                                         <label class="form-label small">Total Gaji (Rp)</label>
                                         <input type="text" class="form-control form-control-sm" name="total" required placeholder="0">
                                     </div>
-                                    <div class="col-md-4">
+                                    <div class="col-md-2">
                                         <label class="form-label small">Catatan</label>
                                         <input type="text" class="form-control form-control-sm" name="notes">
                                     </div>
