@@ -40,16 +40,24 @@ final class PayrollTimelinessItemContractTest extends CIUnitTestCase
                 id INT PRIMARY KEY AUTO_INCREMENT,
                 unit_id INT NULL,
                 pegawai_id INT NULL,
+                periode CHAR(7) NULL,
                 due_date DATE NULL,
                 paid_date DATE NULL,
                 status VARCHAR(20) NULL,
                 total BIGINT NULL,
                 notes TEXT NULL)');
 
+        // `akun` dipakai financeEmployeeIds(); test ini bisa berjalan sendiri.
+        $this->db->query('CREATE TABLE IF NOT EXISTS akun (
+                ID_AKUN INT PRIMARY KEY, ID_UNIT INT NULL, ID_JABATAN INT NULL,
+                NAMA_AKUN VARCHAR(100) NULL)');
+
         $this->db->table('finance_payroll')->insertBatch([
-            ['unit_id' => 1, 'due_date' => '2026-10-31', 'paid_date' => null, 'status' => 'rencana', 'total' => 1_500_000],
-            ['unit_id' => 1, 'due_date' => '2026-10-10', 'paid_date' => '2026-10-09', 'status' => 'dibayar', 'total' => 2_000_000],
-            ['unit_id' => 2, 'due_date' => '2026-11-30', 'paid_date' => null, 'status' => 'rencana', 'total' => 9_999_999],
+            // Periode Oktober: satu tepat, satu tepat juga (due sudah lewat).
+            ['unit_id' => 1, 'periode' => '2026-10', 'due_date' => '2026-10-31', 'paid_date' => '2026-10-31', 'status' => 'dibayar', 'total' => 1_500_000],
+            ['unit_id' => 1, 'periode' => '2026-10', 'due_date' => '2026-10-10', 'paid_date' => '2026-10-09', 'status' => 'dibayar', 'total' => 2_000_000],
+            // Periode November, due 1 Desember (belum dibayar) untuk unit 2.
+            ['unit_id' => 2, 'periode' => '2026-11', 'due_date' => '2026-12-01', 'paid_date' => null, 'status' => 'rencana', 'total' => 9_999_999],
         ]);
 
         $this->db->table('akun')->where('ID_AKUN', self::FINANCE_ID)->delete();
@@ -57,7 +65,6 @@ final class PayrollTimelinessItemContractTest extends CIUnitTestCase
             'ID_AKUN' => self::FINANCE_ID,
             'ID_UNIT' => 1,
             'ID_JABATAN' => 0,
-            'NAMA_AKUN' => 'Finance Test',
         ]);
     }
 
@@ -87,7 +94,7 @@ final class PayrollTimelinessItemContractTest extends CIUnitTestCase
         }
     }
 
-    public function testPeriodDiturunkanDariBulanJatuhTempo(): void
+    public function testPeriodDiturunkanDariPeriodeGaji(): void
     {
         $items = (new PayrollTimelinessCalculator())->calculate(1, 10, 2026)['detail']['items'];
 
@@ -98,12 +105,38 @@ final class PayrollTimelinessItemContractTest extends CIUnitTestCase
     {
         $result = (new PayrollTimelinessCalculator())->calculate(1, 10, 2026);
 
-        // 1 tepat (10 Okt dibayar 9 Okt), 1 open (31 Okt belum jatuh tempo) →
-        // dinilai = 1 → skor 100.
+        // Dua baris periode Oktober, keduanya dibayar <= due_date.
         $this->assertSame('ok', $result['status']);
         $this->assertSame(100.0, (float) $result['score']);
-        $this->assertSame(1, (int) $result['detail']['tepat']);
-        $this->assertSame(1, (int) $result['detail']['open']);
+        $this->assertSame(2, (int) $result['detail']['tepat']);
+        $this->assertSame(0, (int) $result['detail']['open']);
+    }
+
+    /**
+     * Gaji November dibayar 1 Desember harus dinilai di periode November.
+     */
+    public function testGajiNovemberDibayarSatuDesemberDinilaiDiNovember(): void
+    {
+        $this->db->table('finance_payroll')->insert([
+            'unit_id'    => 4,
+            'periode'    => '2026-11',
+            'due_date'   => '2026-12-01',
+            'paid_date'  => '2026-12-01',
+            'status'     => 'dibayar',
+            'total'      => 1_000_000,
+        ]);
+
+        $november = (new PayrollTimelinessCalculator())->calculate(4, 11, 2026);
+
+        $this->assertSame('ok', $november['status']);
+        $this->assertSame(100.0, (float) $november['score']);
+        $this->assertSame('Tepat Waktu', $november['detail']['items'][0]['klasifikasi']);
+        $this->assertSame('2026-11', $november['detail']['items'][0]['period']);
+
+        // Tidak lagi dihitung sebagai KPI Desember.
+        $desember = (new PayrollTimelinessCalculator())->calculate(4, 12, 2026);
+        $this->assertSame('data_kosong', $desember['status']);
+        $this->assertNull($desember['score']);
     }
 
     public function testUnitTanpaBarisMengembalikanItemsKosong(): void
@@ -122,6 +155,7 @@ final class PayrollTimelinessItemContractTest extends CIUnitTestCase
         $this->db->table('finance_payroll')->insert([
             'unit_id'   => 1,
             'pegawai_id' => self::FINANCE_ID,
+            'periode'   => '2026-10',
             'due_date'  => '2026-10-05',
             'paid_date' => null,
             'status'    => 'rencana',
@@ -140,9 +174,9 @@ final class PayrollTimelinessItemContractTest extends CIUnitTestCase
             ))
         );
 
-        $this->assertSame(1, (int) $result['detail']['tepat']);
+        $this->assertSame(2, (int) $result['detail']['tepat']);
         $this->assertSame(0, (int) $result['detail']['terlambat']);
-        $this->assertSame(1, (int) $result['detail']['open']);
+        $this->assertSame(0, (int) $result['detail']['open']);
         $this->assertSame(100.0, (float) $result['score']);
         $this->assertSame(4_499_000.0, (float) $result['detail']['total_payroll']);
     }

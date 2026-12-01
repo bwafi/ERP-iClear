@@ -10,11 +10,14 @@ use Config\Database;
  *
  * Sumber = tabel finance_payroll (register gaji Finance). Satu baris = satu
  * pembayaran gaji dengan:
+ *  - periode   : bulan gaji (YYYY-MM); boleh beda dari due_date.
  *  - due_date  : jatuh tempo pembayaran (jadwal gajian).
  *  - paid_date : tanggal aktual dibayar (NULL = belum dibayar).
  *
- * Periode dinilai : baris yang DUE_DATE-nya jatuh dalam bulan dievaluasi
- *                   (menyamakan pola Hutang — jatuh_tempo).
+ * Periode dinilai : baris yang PERIODE-nya sama dengan bulan evaluasi. Jadi
+ *                   gaji November yang dibayar 1 Desember tetap dinilai di
+ *                   KPI November; due_date hanya menentukan tepat/terlambat.
+ *                   Baris lama tanpa periode memakai bulan due_date.
  *
  * Klasifikasi:
  *  - Tepat      : paid_date <= due_date.
@@ -43,14 +46,17 @@ class PayrollTimelinessCalculator implements FinanceCalculatorInterface
     {
         $startDate = sprintf('%04d-%02d-01', $year, $month);
         $endDate = date('Y-m-t', strtotime($startDate));
+        $periode = sprintf('%04d-%02d', $year, $month);
         $today = date('Y-m-d');
 
-        $rows = (new ModelFinancePayroll())
-            ->where('unit_id', $unitId)
-            ->where('due_date >=', $startDate)
-            ->where('due_date <=', $endDate)
+        $model = new ModelFinancePayroll();
+        $builder = $model->builder();
+        $builder->where('unit_id', $unitId);
+        ModelFinancePayroll::scopePeriode($builder, $periode);
+        $rows = $builder
             ->orderBy('due_date', 'ASC')
-            ->findAll();
+            ->get()
+            ->getResult();
 
         $financeIds = $this->financeEmployeeIds();
         $tepat = 0;
@@ -83,7 +89,7 @@ class PayrollTimelinessCalculator implements FinanceCalculatorInterface
 
             $items[] = [
                 'id' => (int) $row->id,
-                'period' => date('Y-m', strtotime((string) $row->due_date)),
+                'period' => ModelFinancePayroll::periodeOf($row),
                 'due_date' => $row->due_date,
                 'paid_date' => $paid,
                 'total' => (float) ($row->total ?? 0),
