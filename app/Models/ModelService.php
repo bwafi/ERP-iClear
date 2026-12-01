@@ -1073,6 +1073,116 @@ class ModelService extends Model
         return $services;
     }
 
+    /**
+     * Daftar service dibatalkan (status 90/91) untuk DataTables server-side.
+     *
+     * @param array<int|string>|string $unitFilter
+     */
+    public function ServiceDibatalkanServerSide(
+        $start,
+        $length,
+        $searchValue,
+        $orderColumn,
+        $orderDir,
+        $startDate,
+        $endDate,
+        $unitFilter,
+        $statusFilter = ''
+    ) {
+        $allowedColumns = [
+            0 => 'service.created_at',
+            1 => 'pelanggan.nama',
+            2 => 'lama_service_days',
+            3 => 'service.status_service',
+        ];
+
+        $orderDir = strtoupper((string) $orderDir) === 'ASC' ? 'ASC' : 'DESC';
+        $orderColumn = (int) $orderColumn;
+        $orderColumnName = $allowedColumns[$orderColumn] ?? 'service.created_at';
+
+        $builder = $this->db->table('service')
+            ->select('
+                service.idservice,
+                service.no_service,
+                service.created_at,
+                service.tipe_hp,
+                service.no_hp,
+                service.unit_idunit,
+                service.status_service,
+                service.status_proses,
+                service.garansi_hari,
+                service.tanggal_selesai,
+                service.tanggal_claim_garansi,
+                service.alamat,
+                pelanggan.nama as nama_pelanggan,
+                unit.NAMA_UNIT as nama_unit,
+                DATEDIFF(NOW(), service.created_at) as lama_service_days,
+                (SELECT COUNT(*) FROM service_kerusakan WHERE service_kerusakan.service_idservice = service.idservice) as jumlah_kerusakan,
+                (SELECT COUNT(*) FROM service_sparepart WHERE service_sparepart.service_idservice = service.idservice) as jumlah_sparepart
+            ', false)
+            ->join('pelanggan', 'pelanggan.id_pelanggan = service.pelanggan_id_pelanggan', 'left')
+            ->join('unit', 'unit.idunit = service.unit_idunit', 'left')
+            ->whereIn('service.status_service', [90, 91]);
+
+        if (in_array((string) $statusFilter, ['90', '91'], true)) {
+            $builder->where('service.status_service', (int) $statusFilter);
+        }
+
+        if (!empty($startDate)) {
+            $builder->where('DATE(service.created_at) >=', $startDate);
+        }
+        if (!empty($endDate)) {
+            $builder->where('DATE(service.created_at) <=', $endDate);
+        }
+
+        if (!empty($unitFilter)) {
+            $unitIds = $this->resolveUnitFilterIds($unitFilter);
+            if ($unitIds !== []) {
+                $builder->whereIn('service.unit_idunit', $unitIds);
+            }
+        }
+
+        if (!empty($searchValue)) {
+            $builder->groupStart()
+                ->like('service.no_service', $searchValue)
+                ->orLike('pelanggan.nama', $searchValue)
+                ->orLike('service.no_hp', $searchValue)
+                ->orLike('service.tipe_hp', $searchValue)
+                ->groupEnd();
+        }
+
+        $totalFiltered = $builder->countAllResults(false);
+
+        $data = $builder
+            ->orderBy($orderColumnName, $orderDir)
+            ->limit((int) $length, (int) $start)
+            ->get()
+            ->getResult();
+
+        return [
+            'data' => $data,
+            'recordsFiltered' => $totalFiltered,
+        ];
+    }
+
+    /**
+     * Total service dibatalkan dalam scope unit (tanpa filter status/tanggal).
+     *
+     * @param array<int|string>|string $unitFilter
+     */
+    public function ServiceDibatalkanTotal($unitFilter = '')
+    {
+        $builder = $this->db->table('service')
+            ->whereIn('status_service', [90, 91]);
+
+        $unitIds = $this->resolveUnitFilterIds($unitFilter);
+        if ($unitIds !== []) {
+            $builder->whereIn('unit_idunit', $unitIds);
+        }
+
+        return $builder->countAllResults();
+    }
+
     public function ServiceBisaDiambil()
     {
         // Ambil data service dengan status 3

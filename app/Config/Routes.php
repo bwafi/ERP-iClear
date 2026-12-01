@@ -174,6 +174,7 @@ $routes->post('update_status_proses', 'Riwayat_Service::update_status_proses', [
 $routes->post('service/bisa_diambil', 'Riwayat_Service::update_bisa_diambil', ['filter' => 'auth']);
 $routes->post('service/dibatalkan', 'Riwayat_Service::update_dibatalkan', ['filter' => 'auth']);
 $routes->get('list/service/dibatalkan', 'Riwayat_Service::service_dibatalkan', ['filter' => 'auth']);
+$routes->post('list/service/dibatalkan/ajax', 'Riwayat_Service::service_dibatalkan_ajax', ['filter' => 'auth']);
 $routes->get('bisa_diambil', 'Riwayat_Service::service_bisa_diambil', ['filter' => 'auth']);
 $routes->post('service/sudah_diambil', 'Riwayat_Service::update_sudah_diambil', ['filter' => 'auth']);
 $routes->get('sudah_diambil', 'Riwayat_Service::service_sudah_diambil', ['filter' => 'auth']);

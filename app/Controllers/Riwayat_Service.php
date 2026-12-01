@@ -960,14 +960,96 @@ class Riwayat_Service extends BaseController
 
     public function service_dibatalkan()
     {
+        $idJabatan = (int) session('ID_JABATAN');
+        $isHO = in_array($idJabatan, [0, 1, 34], true);
+        $isSpv = $idJabatan === ServiceUnitScopeService::SPV_ROLE;
 
-        $data =  array(
-            'fungsi' => $this->KerusakanModel->getKerusakan(),
-            'pelanggan' => $this->PelangganModel->getPelanggan(),
-            'service' => $this->ServiceModel->ProsesServiceDibatalkan(),
-            'body'  => 'riwayat/service_dibatalkan'
+        if ($isHO) {
+            $unitList = array_values(array_filter(
+                $this->UnitModel->getUnit(),
+                static fn ($u) => (int) ($u->is_operational ?? 1) === 1
+            ));
+        } elseif ($isSpv) {
+            $unitList = $this->ServiceScope->spvUnits();
+        } else {
+            $unitList = [];
+        }
+        usort($unitList, static fn ($a, $b) => strcmp((string) $a->NAMA_UNIT, (string) $b->NAMA_UNIT));
+
+        return view('template', [
+            'service' => [],
+            'unit' => $unitList,
+            'is_ho' => $isHO,
+            'is_spv' => $isSpv,
+            'can_filter_units' => $isHO || $isSpv,
+            'user_unit' => (int) session('ID_UNIT'),
+            'body' => 'riwayat/service_dibatalkan',
+        ]);
+    }
+
+    public function service_dibatalkan_ajax()
+    {
+        $request = \Config\Services::request();
+
+        $draw = $request->getPost('draw');
+        $start = max(0, (int) ($request->getPost('start') ?? 0));
+        $length = (int) ($request->getPost('length') ?? 10);
+        if ($length < 1 || $length > 500) {
+            $length = 10;
+        }
+        $search = $request->getPost('search');
+        $searchValue = is_array($search) && isset($search['value']) && is_scalar($search['value'])
+            ? (string) $search['value']
+            : '';
+        $order = $request->getPost('order');
+        $order = is_array($order) && isset($order[0]) && is_array($order[0]) ? $order[0] : [];
+        $orderColumnIndex = $order['column'] ?? 0;
+        $orderDir = isset($order['dir']) && is_scalar($order['dir']) ? (string) $order['dir'] : 'desc';
+
+        $startDate = $request->getPost('startDate');
+        $endDate = $request->getPost('endDate');
+        $startDate = is_string($startDate) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $startDate) === 1 ? $startDate : '';
+        $endDate = is_string($endDate) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $endDate) === 1 ? $endDate : '';
+        $unitFilter = $request->getPost('unitFilter') ?? '';
+        $statusFilter = $request->getPost('statusFilter');
+        $statusFilter = is_scalar($statusFilter) ? trim((string) $statusFilter) : '';
+        if (!in_array($statusFilter, ['90', '91'], true)) {
+            $statusFilter = '';
+        }
+
+        $idJabatan = (int) session('ID_JABATAN');
+        $isHO = in_array($idJabatan, [0, 1, 34], true);
+        $isSpv = $idJabatan === ServiceUnitScopeService::SPV_ROLE;
+
+        if ($isHO) {
+            $unitFilter = $request->getPost('unitFilter');
+        } elseif ($isSpv) {
+            $unitFilter = $this->ServiceScope->resolveSpvFilter($request->getPost('unitFilter'));
+        } else {
+            $unitSesi = (int) session('ID_UNIT');
+            $unitFilter = $unitSesi > 0 ? $unitSesi : -1;
+        }
+
+        $result = $this->ServiceModel->ServiceDibatalkanServerSide(
+            $start,
+            $length,
+            $searchValue,
+            $orderColumnIndex,
+            $orderDir,
+            $startDate,
+            $endDate,
+            $unitFilter,
+            $statusFilter
         );
-        return view('template', $data);
+
+        $recordsTotal = $this->ServiceModel->ServiceDibatalkanTotal($unitFilter);
+
+        return $this->response->setJSON([
+            'draw' => intval($draw),
+            'recordsTotal' => $recordsTotal,
+            'recordsFiltered' => $result['recordsFiltered'],
+            'data' => $result['data'],
+        ]);
     }
 
 
