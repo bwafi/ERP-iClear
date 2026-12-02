@@ -151,9 +151,13 @@ class Finance extends BaseConfig
      * Nilai ini HANYA dipakai jalur rekening BANK (statement, baseline, lock,
      * dan filter movement bank). KAS tetap memakai $kasBankCutoffDate.
      *
+     * Cut-off 1 Desember 2026: saldo koran per akhir 1 Des. Transaksi BANK
+     * 2 November s.d. 1 Desember sudah terserap di saldo riil tersebut dan
+     * harus diinput Finance sebagai statement pada tanggal ini.
+     *
      * Harus = $bankPeriodeMulaiDate - 1 hari.
      */
-    public string $bankCutoffDate = '2026-11-01';
+    public string $bankCutoffDate = '2026-12-01';
 
     /**
      * Hari pertama periode ledger rekening BANK (YYYY-MM-DD).
@@ -161,8 +165,10 @@ class Finance extends BaseConfig
      * Batas bawah filter movement BANK. Transaksi BANK sebelum tanggal ini
      * sudah terserap di saldo statement $bankCutoffDate dan tidak dihitung
      * sebagai movement.
+     *
+     * Harus = $bankCutoffDate + 1 hari.
      */
-    public string $bankPeriodeMulaiDate = '2026-11-02';
+    public string $bankPeriodeMulaiDate = '2026-12-02';
 
     /**
      * Kategori kas keluar yang dihitung sebagai Biaya Terkontrol (batas 6%
