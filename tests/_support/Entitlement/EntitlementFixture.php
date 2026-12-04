@@ -12,14 +12,14 @@ namespace Tests\Support\Entitlement;
  *
  * PETA ENTITLEMENT SETELAH M1-M4
  * -----------------------------
- *   akun 16  CV          idbank=2  shared  unit_id=NULL  alokasi [1,2]
+ *   akun 16  CV          idbank=2  shared  unit_id=NULL  alokasi [1,2,6]
  *   akun 3   ALFARIZKI   idbank=5  privat  unit_id=3     alokasi [3]
  *   akun 15  SABRINA     idbank=1  privat  unit_id=4     alokasi [4]
  *   akun 1   FINANCE     idbank=3  shared  unit_id=NULL  TANPA alokasi
  *   akun 4   FARA        idbank=4  nonaktif             (tidak disentuh)
  *
  * Konsekuensi yang harusTerlihat di test:
- *   - Unit 1, 2 -> hanya CV
+ *   - Unit 1, 2, 6 -> hanya CV
  *   - Unit 3     -> hanya ALFARIZKI
  *   - Unit 4     -> hanya SABRINA
  *   - Unit 5     -> tidak punya rekening bank (Genteng belum diverifikasi)
@@ -119,7 +119,7 @@ trait EntitlementFixture
     {
         $this->koneksi()->query("INSERT INTO db_unit (idunit, NAMA_UNIT) VALUES
             (1, 'Probolinggo'), (2, 'Jember'), (3, 'Banyuwangi'),
-            (4, 'Pandaan'), (5, 'Genteng'), (50, 'Head Office')");
+            (4, 'Pandaan'), (5, 'Genteng'), (6, 'Sidoarjo'), (50, 'Head Office')");
 
         // Akun login untuk user scope. ROOT = lintas unit.
         $this->koneksi()->query('INSERT INTO db_akun (ID_AKUN, ID_UNIT, ID_JABATAN, NAMA_AKUN) VALUES
@@ -162,6 +162,7 @@ trait EntitlementFixture
         $this->koneksi()->query('INSERT INTO db_alokasi_saldo_kas_bank (akun_kas_bank_id, unit_id, nominal, keterangan) VALUES
             (' . Fase1::AKUN_CV . ', 1, 0, \'Hak pakai rekening CV (M1)\'),
             (' . Fase1::AKUN_CV . ', 2, 0, \'Hak pakai rekening CV (M1)\'),
+            (' . Fase1::AKUN_CV . ', ' . Fase1::UNIT_SIDOARJO . ', 0, \'Hak pakai rekening CV (Sidoarjo)\'),
             (' . Fase1::AKUN_ALFARIZKI . ', 3, 0, \'Hak pakai rekening ALFARIZKI (M3)\'),
             (' . Fase1::AKUN_SABRINA . ', 4, 0, \'Hak pakai rekening SABRINA (M2)\')');
     }

@@ -7,12 +7,14 @@ use CodeIgniter\Database\Migration;
 use RuntimeException;
 
 /**
- * FASE 1B / M1 — KEntitlement rekening CV dibatasi ke Unit 1 dan Unit 2.
+ * FASE 1B / M1 — KEntitlement rekening CV dibatasi ke Unit 1, Unit 2, dan
+ * Unit 6 (Sidoarjo, ditambahkan setelah cabang tersebut dibuka).
  *
  * KENAPA
  * ------
  * Rekening CV (idbank=2, akaun 16) adalah satu rekening fisik yang dipakai
- * DUA unit: Unit 1 Probolinggo dan Unit 2 Jember. Tapi alokasi_saldo_kas_bank
+ * TIGA unit: Unit 1 Probolinggo, Unit 2 Jember, dan Unit 6 Sidoarjo.
+ * Tapi alokasi_saldo_kas_bank
  * saat ini memuat EMPAT unit: 1, 2, 4, dan 50.
  *
  * Unit 4 (Pandaan) dan Unit 50 (Head Office) BUKAN pengguna resmi. Keduanya
@@ -36,7 +38,7 @@ use RuntimeException;
  *   - Berhenti dengan exception (bukan log diam-diam) bila:
  *       * akun 16 tidak ada atau menunjuk idbank lain dari 2;
  *       * bentuk master tidak bisa dibetulkan;
- *       * setelah semua langkah, entitlementnya TIDAK persis {1,2}.
+ *       * setelah semua langkah, entitlementnya TIDAK persis {1,2,6}.
  *   - Transaksi DML dibungkus transaction supaya perubahan parsial tidak
  *     tertinggal bila assertion gagal di tengah jalan.
  */
@@ -99,8 +101,8 @@ class KoreksiEntitlementCv extends Migration
     }
 
 
-    /** User resmi yang boleh memakai rekening ini. */
-    private const UNIT_RESMI = [1, 2];
+    /** User resmi yang boleh memakai rekening ini (mirror mapping resmi Finance). */
+    private const UNIT_RESMI = [1, 2, 6];
 
     public function up()
     {
@@ -181,7 +183,7 @@ class KoreksiEntitlementCv extends Migration
             throw new RuntimeException(sprintf(
                 'Migration dihentikan: akun %d kini menunjuk idbank=%s, bukan %s (rekening CV). '
                 . 'Master rekening berubah — TIDAK diperbaiki otomatis. Tentukan manualrekening mana '
-                . 'yang formal untuk Unit 1 & Unit 2, lalu jalankan ulang.',
+                . 'yang formal untuk Unit 1, Unit 2 & Unit 6, lalu jalankan ulang.',
                 $this->akun(),
                 var_export($row['bank_idbank'] ?? null, true),
                 self::IDBANK

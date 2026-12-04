@@ -290,7 +290,7 @@ class Finance extends BaseConfig
     // Konsekuensi: config ini TIDAK LAGI bisa dipakai tanpa DB. Selalu lewat
     // EntitlementPolicyService, yang me-resolve dan cache per request.
     public array $rekeningResmiByBank = [
-        '2' => [1, 2], // CV       — shared 2 unit
+        '2' => [1, 2, 6], // CV    — shared 3 unit, termasuk Sidoarjo
         '5' => [3],    // ALFARIZKI — unit 3 saja
         '1' => [4],    // SABRINA  — unit 4 saja
         '6' => [5],    // GENTENG  — unit 5 saja (BNI 2115926040)

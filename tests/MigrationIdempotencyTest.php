@@ -31,6 +31,7 @@ class MigrationIdempotencyTest extends CIUnitTestCase
         '2026-10-03-000502_KoreksiEntitlementSabrina' => 'KoreksiEntitlementSabrina',
         '2026-10-03-000503_BuatEntitlementAlfarizki'  => 'BuatEntitlementAlfarizki',
         '2026-10-03-000504_KunciEntitlementFinance'   => 'KunciEntitlementFinance',
+        '2026-12-04-000100_TambahSidoarjoKeRekeningCv' => 'TambahSidoarjoKeRekeningCv',
     ];
 
     private EntitlementPolicyService $policy;
@@ -93,7 +94,7 @@ class MigrationIdempotencyTest extends CIUnitTestCase
     {
         $this->jalankanSemua();
 
-        $this->assertSame([1, 2], $this->policy->unitEntitledDb(Fase1::AKUN_CV), 'M1: CV hanya Unit 1 & 2');
+        $this->assertSame([1, 2, 6], $this->policy->unitEntitledDb(Fase1::AKUN_CV), 'M1: CV untuk Unit 1, 2 & 6');
         $this->assertSame([4], $this->policy->unitEntitledDb(Fase1::AKUN_SABRINA), 'M2: SABRINA hanya Unit 4');
         $this->assertSame([3], $this->policy->unitEntitledDb(Fase1::AKUN_ALFARIZKI), 'M3: ALFARIZKI untuk Unit 3');
         $this->assertSame([], $this->policy->unitEntitledDb(Fase1::AKUN_FINANCE), 'M4: Finance tanpa alokasi');

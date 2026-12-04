@@ -11,7 +11,7 @@ namespace Tests\Support\Entitlement;
  *
  * PETA ENTITLEMENT SETELAH M1-M4 (batch 23)
  * ----------------------------------------
- *   akun 16  CV          idbank=2  shared  unit_id=NULL  alokasi [1,2]
+ *   akun 16  CV          idbank=2  shared  unit_id=NULL  alokasi [1,2,6]
  *   akun 3   ALFARIZKI   idbank=5  privat  unit_id=3     alokasi [3]
  *   akun 15  SABRINA     idbank=1  privat  unit_id=4     alokasi [4]
  *   akun 1   FINANCE     idbank=3  shared  unit_id=NULL  TANPA alokasi
@@ -35,6 +35,9 @@ final class Fase1
 
     /** Unit 5 = Genteng: belum punya rekening bank resmi. */
     public const UNIT_GENTENG = 5;
+
+    /** Unit 6 = Sidoarjo: memakai rekening bersama CV. */
+    public const UNIT_SIDOARJO = 6;
 
     /** Unit 50 = Head Office. */
     public const UNIT_HO = 50;

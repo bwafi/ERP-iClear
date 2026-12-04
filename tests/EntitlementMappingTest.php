@@ -36,7 +36,7 @@ class EntitlementMappingTest extends CIUnitTestCase
     {
         $p = $this->policy;
 
-        $this->assertSame([1, 2], $p->unitResmi(Fase1::AKUN_CV), 'CV resmi untuk Unit 1 & 2');
+        $this->assertSame([1, 2, 6], $p->unitResmi(Fase1::AKUN_CV), 'CV resmi untuk Unit 1, 2 & 6');
         $this->assertSame([3], $p->unitResmi(Fase1::AKUN_ALFARIZKI), 'ALFARIZKI resmi untuk Unit 3');
         $this->assertSame([4], $p->unitResmi(Fase1::AKUN_SABRINA), 'SABRINA resmi untuk Unit 4');
         $this->assertSame([], $p->unitResmi(Fase1::AKUN_FINANCE), 'Finance tidak punya unit alokasi');
@@ -207,6 +207,26 @@ class EntitlementMappingTest extends CIUnitTestCase
             $this->assertSame('', $cek['alasan']);
             $this->assertSame([], $cek['drift'], 'Tidak ada drift kalau data dan policy sama');
         }
+    }
+
+    /** Sidoarjo (unit 6) kini resmi memakai CV, unit lain tetap ditolak. */
+    public function testGuardSensifMenerimaSidoarjoDiRekeningCv(): void
+    {
+        $p = $this->policy;
+
+        $cek = $p->guardEntitlementSensif(Fase1::AKUN_CV, Fase1::UNIT_SIDOARJO);
+
+        $this->assertTrue($cek['ok'], 'Unit 6 Sidoarjo resmi memakai rekening CV');
+        $this->assertSame('', $cek['alasan']);
+        $this->assertSame([], $cek['drift']);
+        $this->assertSame(
+            [1, 2, 6],
+            $p->unitEntitledDb(Fase1::AKUN_CV),
+            'Entitlement DB CV harus berisi tiga unit'
+        );
+
+        $ditolak = $p->guardEntitlementSensif(Fase1::AKUN_CV, Fase1::UNIT_GENTENG);
+        $this->assertFalse($ditolak['ok'], 'Unit di luar mapping resmi tetap ditolak');
     }
 
     /** Alokasi liar di DB -> `adakahEntitlement()` tetap TRUE, guard DITOLAK. */
