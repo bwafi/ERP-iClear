@@ -286,7 +286,7 @@
 ### Service Archive — Sudah Diambil
 - **Scope:** `app/Views/riwayat/sudah_diambil.php` inherits `app/Views/riwayat/_service_theme.php` (`.ps-*`); there is no standalone theme for this page.
 - **Layout:** the same header/panel/filter/table/footer pattern as `/riwayat_service` and `/proses_service`: breadcrumb + title + count/unit/period chips, panel head with search, `ps-filter` row, `ps-table`, `ps-dt-foot`.
-- **Columns:** Service (no. service + unit), Pelanggan (avatar + name + HP), Diambil (date + time), Lama (`ps-age` repair duration), Garansi (`ps-status`: success active / warn expired / idle none), Aksi (`ps-actions`: Nota, Struk, WhatsApp, plus the Admin Root **Kembalikan** action with CSRF).
+- **Columns:** Service (no. service + unit), Pelanggan (avatar + name + HP), Diambil (date + time), Lama (`ps-age` duration in minutes/hours/days from `created_at` → `tanggal_selesai`, with the time range on a second line), Garansi (`ps-status`: success active / warn expired / idle none), Aksi (`ps-actions`: Nota, Struk, WhatsApp, plus the Admin Root **Kembalikan** action with CSRF).
 - **Behavior:** filter and export use `tanggal_selesai`; duration is `lama_service_days`; unit scope follows Service rules (HO/SPV/locked); no new palette, fonts, gradients, or colored borders.
 
 ## Responsive Behavior

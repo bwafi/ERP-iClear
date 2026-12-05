@@ -72,3 +72,7 @@ Review was performed by the harness's fresh `reviewer` subagent as the declared 
 Finish review compared the render against `/riwayat_service` and `/proses_service` goldens: identical header/panel/filter/table/footer grammar, `.ps-*` classes throughout, standalone `.sd-*` theme deleted, `DESIGN.md` reduced to a short shared-theme note. Verdict **ship**, no material findings. Content differences (`Diambil`, `Lama`, `Garansi` instead of `Keterangan`/status columns) are correct for a read-only archive.
 
 Residual risks resolved in code/browser: the floating theme gear does not intercept any Admin Root return button center at 1440 (`elementFromPoint` hits the button on all visible rows); expired-warranty tooltip now formats the date correctly (`ps-status--warn` renders `Garansi berakhir` / `Berakhir 23 Nov 2026`); `ORDER BY lama_service_days` returns durations descending (`28, 22, 20, 19, 14`). Verification: `php -l`, detector `[]`, `git diff --check`, PHPUnit 8/20 + 2/6 + 11/38 + 13/55, Playwright no overflow at 390–1440. Rasters recaptured after the fix.
+
+## Perbaikan kolom Lama — 2026-12-05 (issue #273)
+
+`Sama hari` dihapus. Kolom Lama sekarang dihitung dari selisih penuh `created_at` → `tanggal_selesai` dan menampilkan satuan terkecil yang bermakna — menit untuk <1 jam, jam untuk <24 jam, hari untuk ≥24 jam — dengan rincian rentang waktu di baris kedua (`21:18 → 22:11`, atau `2 jam · 29 Nov 17:16 → 30 Nov 19:54`). Sorting server-side tetap memakai `lama_service_days` (hari); tidak ada perubahan query atau export.

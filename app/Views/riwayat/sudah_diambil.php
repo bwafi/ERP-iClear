@@ -165,6 +165,56 @@ $(function() {
         return isNaN(date.getTime()) ? null : date;
     }
 
+    function waktuObjek(value) {
+        const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+        if (!match || match[2] === '00' || match[3] === '00') return null;
+        const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5]));
+        return isNaN(date.getTime()) ? null : date;
+    }
+
+    function formatWaktuSingkat(value) {
+        const date = waktuObjek(value);
+        if (!date) return '-';
+        const jam = String(date.getHours()).padStart(2, '0');
+        const menit = String(date.getMinutes()).padStart(2, '0');
+        return `${date.getDate()} ${bulan[date.getMonth()]} ${jam}:${menit}`;
+    }
+
+    function durasiInfo(row) {
+        const masuk = waktuObjek(row.created_at);
+        const selesai = waktuObjek(row.tanggal_selesai);
+        const fallback = Number(row.lama_service_days);
+
+        if (!masuk || !selesai || selesai < masuk) {
+            const hari = Number.isFinite(fallback) && fallback > 0 ? fallback : 0;
+            return { value: String(hari), unit: 'hari', sub: 'Waktu tidak tersedia' };
+        }
+
+        const totalMenit = Math.max(0, Math.floor((selesai - masuk) / 60000));
+        const jam = Math.floor(totalMenit / 60);
+        const sisaMenit = totalMenit % 60;
+        const hari = Math.floor(jam / 24);
+        const sisaJam = jam % 24;
+        const jamMasuk = formatTime(row.created_at);
+        const jamAmbil = formatTime(row.tanggal_selesai);
+
+        if (hari > 0) {
+            const sisa = sisaJam ? `${sisaJam} jam · ` : '';
+            return {
+                value: String(hari),
+                unit: 'hari',
+                sub: `${sisa}${formatWaktuSingkat(row.created_at)} → ${formatWaktuSingkat(row.tanggal_selesai)}`
+            };
+        }
+
+        if (jam > 0) {
+            const sisa = sisaMenit ? `${sisaMenit} menit · ` : '';
+            return { value: String(jam), unit: 'jam', sub: `${sisa}${jamMasuk} → ${jamAmbil}` };
+        }
+
+        return { value: String(totalMenit), unit: 'menit', sub: `${jamMasuk} → ${jamAmbil}` };
+    }
+
     function toDateInputValue(date) {
         const year = date.getFullYear();
         const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -302,13 +352,13 @@ $(function() {
             },
             {
                 data: 'lama_service_days',
-                render: function(data) {
-                    const hari = Number(data);
-                    const value = Number.isFinite(hari) && hari > 0
-                        ? `<span class="ps-age__value">${hari}</span><span class="ps-age__unit">hari</span>`
-                        : `<span class="ps-age__value">Sama hari</span>`;
-                    return `<span class="ps-age">${value}</span>
-                        <span class="ps-sub">Sejak service masuk</span>`;
+                render: function(data, type, row) {
+                    const durasi = durasiInfo(row);
+                    return `<span class="ps-age">
+                        <span class="ps-age__value">${durasi.value}</span>
+                        <span class="ps-age__unit">${durasi.unit}</span>
+                    </span>
+                    <span class="ps-sub">${durasi.sub}</span>`;
                 }
             },
             {
