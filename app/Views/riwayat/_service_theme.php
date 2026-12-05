@@ -773,6 +773,31 @@
         gap: 6px;
     }
 
+    /* Arsip sudah diambil: Lama / Garansi / Aksi dibaca sebagai satu cluster di kanan. */
+    @media (min-width: 1200px) {
+        #sdTable th:nth-child(4),
+        #sdTable td:nth-child(4),
+        #sdTable th:nth-child(5),
+        #sdTable td:nth-child(5) {
+            text-align: right;
+        }
+
+        #sdTable th:nth-child(4),
+        #sdTable th:nth-child(5),
+        #sdTable th:nth-child(6),
+        #sdTable td:nth-child(4),
+        #sdTable td:nth-child(5),
+        #sdTable td:nth-child(6) {
+            padding-left: 10px;
+            padding-right: 10px;
+        }
+
+        #sdTable th:last-child,
+        #sdTable td:last-child {
+            padding-right: 24px;
+        }
+    }
+
     .ps-alert-dot {
         width: 7px;
         height: 7px;

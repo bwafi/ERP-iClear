@@ -76,3 +76,7 @@ Residual risks resolved in code/browser: the floating theme gear does not interc
 ## Perbaikan kolom Lama — 2026-12-05 (issue #273)
 
 `Sama hari` dihapus. Kolom Lama sekarang dihitung dari selisih penuh `created_at` → `tanggal_selesai` dan menampilkan satuan terkecil yang bermakna — menit untuk <1 jam, jam untuk <24 jam, hari untuk ≥24 jam — dengan rincian rentang waktu di baris kedua (`21:18 → 22:11`, atau `2 jam · 29 Nov 17:16 → 30 Nov 19:54`). Sorting server-side tetap memakai `lama_service_days` (hari); tidak ada perubahan query atau export.
+
+## Perapian jarak Lama / Garansi / Aksi — 2026-12-05 (issue #274)
+
+Kolom Lama melebar mengikuti baris waktu, sehingga jarak ke Garansi (≈195px) jauh lebih besar daripada jarak Garansi ke Aksi (≈48px). Perbaikan: pada desktop ≥1200px, header dan sel Lama/Garansi dirata kanan dan padding samping ketiga kolom dirapikan (10px, dengan 24px di ujung kanan). Keduanya kini menjadi satu cluster dengan gutter ≈35px yang konsisten. Aturan discoped ke `#sdTable`, jadi `/riwayat_service` (`#rsTable`) dan `/proses_service` (`#psTable`) tidak berubah; di bawah 1200px kartu mobile tetap seperti semula.
