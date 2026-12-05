@@ -1250,50 +1250,61 @@ class ModelService extends Model
         return $services;
     }
 
-    public function ServiceSudahDiambilServerSide($start, $length, $searchValue, $orderColumn, $orderDir, $startDate, $endDate)
+    /**
+     * Arsip service yang sudah diambil (status 4). Filter tanggal memakai
+     * `tanggal_selesai` (tanggal pengambilan); `lama_service_days` adalah
+     * durasi pengerjaan (created_at -> tanggal_selesai), bukan umur sejak
+     * pengambilan. Scope unit memakai resolver yang sama dengan halaman
+     * Service lain supaya HO/SPV/role terkunci konsisten.
+     */
+    public function ServiceSudahDiambilServerSide($start, $length, $searchValue, $orderColumn, $orderDir, $startDate, $endDate, $unitFilter = null)
     {
         $allowedColumns = [
-            0 => 'service.no_service',
-            1 => 'service.created_at',
-            2 => 'service.tanggal_selesai',
-            3 => 'pelanggan.nama',
-            4 => 'service.no_hp',
-            5 => 'service.unit_idunit',
-            6 => 'lama_service_days',
-            7 => 'service.garansi_hari'
+            0 => 's.no_service',
+            1 => 'p.nama',
+            2 => 'u.NAMA_UNIT',
+            3 => 's.tanggal_selesai',
+            4 => 's.garansi_hari'
         ];
 
-        $orderColumnName = $allowedColumns[$orderColumn] ?? 'service.tanggal_selesai';
+        $orderColumnName = $allowedColumns[$orderColumn] ?? 's.tanggal_selesai';
 
-        $builder = $this->db->table('service')
+        $builder = $this->db->table('service s')
             ->select('
-                service.idservice,
-                service.no_service,
-                service.created_at,
-                service.tanggal_selesai,
-                pelanggan.nama as nama_pelanggan,
-                service.no_hp,
-                service.unit_idunit,
-                unit.NAMA_UNIT as nama_unit,
-                service.garansi_hari,
-                DATEDIFF(NOW(), service.tanggal_selesai) as lama_service_days
+                s.idservice,
+                s.no_service,
+                s.created_at,
+                s.tanggal_selesai,
+                p.nama as nama_pelanggan,
+                s.no_hp,
+                s.unit_idunit,
+                u.NAMA_UNIT as nama_unit,
+                s.garansi_hari,
+                DATEDIFF(s.tanggal_selesai, s.created_at) as lama_service_days
             ')
-            ->join('pelanggan', 'pelanggan.id_pelanggan = service.pelanggan_id_pelanggan', 'left')
-            ->join('unit', 'unit.idunit = service.unit_idunit', 'left')
-            ->where('service.status_service', 4);
+            ->join('pelanggan p', 'p.id_pelanggan = s.pelanggan_id_pelanggan', 'left')
+            ->join('unit u', 'u.idunit = s.unit_idunit', 'left')
+            ->where('s.status_service', 4);
+
+        if (!empty($unitFilter)) {
+            $unitIds = $this->resolveUnitFilterIds($unitFilter);
+            if ($unitIds !== []) {
+                $builder->whereIn('s.unit_idunit', $unitIds);
+            }
+        }
 
         if (!empty($startDate)) {
-            $builder->where('DATE(service.created_at) >=', $startDate);
+            $builder->where('DATE(s.tanggal_selesai) >=', $startDate);
         }
         if (!empty($endDate)) {
-            $builder->where('DATE(service.created_at) <=', $endDate);
+            $builder->where('DATE(s.tanggal_selesai) <=', $endDate);
         }
 
         if (!empty($searchValue)) {
             $builder->groupStart()
-                ->like('service.no_service', $searchValue)
-                ->orLike('pelanggan.nama', $searchValue)
-                ->orLike('service.no_hp', $searchValue)
+                ->like('s.no_service', $searchValue)
+                ->orLike('p.nama', $searchValue)
+                ->orLike('s.no_hp', $searchValue)
                 ->groupEnd();
         }
 
@@ -1306,10 +1317,8 @@ class ModelService extends Model
 
         foreach ($data as &$row) {
             if ($row->lama_service_days !== null) {
-                $days = (int)$row->lama_service_days;
-                $hours = 0;
-                $minutes = 0;
-                $row->lama_service = "{$days} hari, {$hours} jam, {$minutes} menit";
+                $days = max(0, (int) $row->lama_service_days);
+                $row->lama_service = $days === 0 ? 'Hari yang sama' : "{$days} hari";
             } else {
                 $row->lama_service = 'Tanggal tidak tersedia';
             }
@@ -1321,9 +1330,56 @@ class ModelService extends Model
         ];
     }
 
-    public function ServiceSudahDiambilTotal()
+    public function ServiceSudahDiambilTotal($unitFilter = null)
     {
-        return $this->where('status_service', 4)->countAllResults();
+        $builder = $this->where('status_service', 4);
+
+        if (!empty($unitFilter)) {
+            $unitIds = $this->resolveUnitFilterIds($unitFilter);
+            if ($unitIds !== []) {
+                $builder->whereIn('unit_idunit', $unitIds);
+            }
+        }
+
+        return $builder->countAllResults();
+    }
+
+    /**
+     * Export khusus arsip pengambilan: status 4, rentang tanggal pengambilan,
+     * dan cakupan unit yang sama dengan tabel.
+     */
+    public function filterExportSudahDiambil($tanggal_awal = null, $tanggal_akhir = null, $unitFilter = null)
+    {
+        $builder = $this->db->table('service s')
+            ->select('
+                s.no_service,
+                s.created_at,
+                s.tanggal_selesai,
+                p.nama AS nama_pelanggan,
+                s.no_hp,
+                u.NAMA_UNIT AS nama_unit,
+                s.garansi_hari,
+                DATEDIFF(s.tanggal_selesai, s.created_at) AS durasi_hari
+            ')
+            ->join('pelanggan p', 'p.id_pelanggan = s.pelanggan_id_pelanggan', 'left')
+            ->join('unit u', 'u.idunit = s.unit_idunit', 'left')
+            ->where('s.status_service', 4);
+
+        if (!empty($unitFilter)) {
+            $unitIds = $this->resolveUnitFilterIds($unitFilter);
+            if ($unitIds !== []) {
+                $builder->whereIn('s.unit_idunit', $unitIds);
+            }
+        }
+
+        if (!empty($tanggal_awal)) {
+            $builder->where('DATE(s.tanggal_selesai) >=', $tanggal_awal);
+        }
+        if (!empty($tanggal_akhir)) {
+            $builder->where('DATE(s.tanggal_selesai) <=', $tanggal_akhir);
+        }
+
+        return $builder->orderBy('s.tanggal_selesai', 'DESC')->get()->getResult();
     }
 
     public function getTotalPendapatanService($unit_id = null, $per_bulan = false)

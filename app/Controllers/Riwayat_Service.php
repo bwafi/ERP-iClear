@@ -1704,10 +1704,32 @@ class Riwayat_Service extends BaseController
     // sudah diambil
     public function service_sudah_diambil()
     {
+        $idJabatan = (int) session('ID_JABATAN');
+        $isHO = in_array($idJabatan, [0, 1, 42, 34], true);
+        $isSpv = $idJabatan === ServiceUnitScopeService::SPV_ROLE;
+
+        // Hanya unit operasional yang boleh dipilih oleh role lintas unit.
+        if ($isHO) {
+            $unitList = array_values(array_filter(
+                $this->UnitModel->getUnit(),
+                static fn ($u) => (int) ($u->is_operational ?? 1) === 1
+            ));
+        } elseif ($isSpv) {
+            $unitList = $this->ServiceScope->spvUnits();
+        } else {
+            $unitList = [];
+        }
+        usort($unitList, static fn ($a, $b) => strcmp((string) $a->NAMA_UNIT, (string) $b->NAMA_UNIT));
+
         $data =  array(
             'fungsi' => $this->KerusakanModel->getKerusakan(),
             'pelanggan' => $this->PelangganModel->getPelanggan(),
             'service' => [],
+            'unit' => $unitList,
+            'is_ho' => $isHO,
+            'is_spv' => $isSpv,
+            'can_filter_units' => $isHO || $isSpv,
+            'user_unit' => (int) session('ID_UNIT'),
             'is_admin_root' => (int) session('ID_JABATAN') === 1,
             'body'  => 'riwayat/sudah_diambil'
         );
@@ -1722,11 +1744,25 @@ class Riwayat_Service extends BaseController
         $start = $request->getPost('start') ?? 0;
         $length = $request->getPost('length') ?? 10;
         $searchValue = $request->getPost('search')['value'] ?? '';
-        $orderColumnIndex = $request->getPost('order')[0]['column'] ?? 2;
+        $orderColumnIndex = $request->getPost('order')[0]['column'] ?? 3;
         $orderDir = $request->getPost('order')[0]['dir'] ?? 'desc';
         
         $startDate = $request->getPost('startDate') ?? '';
         $endDate = $request->getPost('endDate') ?? '';
+
+        $idJabatan = (int) session('ID_JABATAN');
+        $isHO = in_array($idJabatan, [0, 1, 42, 34], true);
+        $isSpv = $idJabatan === ServiceUnitScopeService::SPV_ROLE;
+        $unitFilterRaw = $request->getPost('unitFilter');
+
+        if ($isHO) {
+            $unitFilter = (is_numeric($unitFilterRaw) && (int) $unitFilterRaw > 0) ? (int) $unitFilterRaw : null;
+        } elseif ($isSpv) {
+            $unitFilter = $this->ServiceScope->resolveSpvFilter($unitFilterRaw);
+        } else {
+            $unitSesi = (int) session('ID_UNIT');
+            $unitFilter = $unitSesi > 0 ? $unitSesi : -1;
+        }
 
         $result = $this->ServiceModel->ServiceSudahDiambilServerSide(
             $start,
@@ -1735,10 +1771,11 @@ class Riwayat_Service extends BaseController
             $orderColumnIndex,
             $orderDir,
             $startDate,
-            $endDate
+            $endDate,
+            $unitFilter
         );
 
-        $recordsTotal = $this->ServiceModel->ServiceSudahDiambilTotal();
+        $recordsTotal = $this->ServiceModel->ServiceSudahDiambilTotal($unitFilter);
 
         return $this->response->setJSON([
             'draw' => intval($draw),
@@ -1746,6 +1783,98 @@ class Riwayat_Service extends BaseController
             'recordsFiltered' => $result['recordsFiltered'],
             'data' => $result['data']
         ]);
+    }
+
+    /**
+     * Export arsip pengambilan: status 4 saja, rentang tanggal pengambilan,
+     * dan unit yang sama dengan tabel (scope unit Service dipakai ulang).
+     */
+    public function export_sudah_diambil()
+    {
+        $tanggal_awal  = $this->request->getPost('tanggal_awal');
+        $tanggal_akhir = $this->request->getPost('tanggal_akhir');
+
+        $idJabatan = (int) session('ID_JABATAN');
+        $isHO = in_array($idJabatan, [0, 1, 42, 34], true);
+        $isSpv = $idJabatan === ServiceUnitScopeService::SPV_ROLE;
+        $unitFilterRaw = $this->request->getPost('unit');
+
+        if ($isHO) {
+            $unitFilter = (is_numeric($unitFilterRaw) && (int) $unitFilterRaw > 0) ? (int) $unitFilterRaw : null;
+        } elseif ($isSpv) {
+            $unitFilter = $this->ServiceScope->resolveSpvFilter($unitFilterRaw);
+        } else {
+            $unitSesi = (int) session('ID_UNIT');
+            $unitFilter = $unitSesi > 0 ? $unitSesi : -1;
+        }
+
+        $dataservice = $this->ServiceModel->filterExportSudahDiambil($tanggal_awal, $tanggal_akhir, $unitFilter);
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+
+        $headers = [
+            'A1' => 'No. Service',
+            'B1' => 'Tanggal Masuk',
+            'C1' => 'Tanggal Diambil',
+            'D1' => 'Nama Pelanggan',
+            'E1' => 'No. HP',
+            'F1' => 'Unit',
+            'G1' => 'Durasi (hari)',
+            'H1' => 'Garansi (hari)',
+            'I1' => 'Garansi Berakhir'
+        ];
+
+        foreach ($headers as $cell => $text) {
+            $sheet->setCellValue($cell, $text);
+        }
+
+        $sheet->getStyle('A1:I1')->getFont()->setBold(true);
+        $sheet->getStyle('A1:I1')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle('A1:I1')->getFill()
+            ->setFillType(Fill::FILL_SOLID)
+            ->getStartColor()->setARGB('FFE2EFDA');
+
+        $row = 2;
+        foreach ($dataservice as $item) {
+            $garansiHari = (int) ($item->garansi_hari ?? 0);
+            $selesai = !empty($item->tanggal_selesai) ? strtotime($item->tanggal_selesai) : null;
+            $garansiBerakhir = ($selesai && $garansiHari > 0)
+                ? date('d-m-Y', strtotime('+' . $garansiHari . ' days', $selesai))
+                : '—';
+
+            $sheet->setCellValue('A' . $row, $item->no_service);
+            $sheet->setCellValue('B' . $row, $item->created_at ? date('d-m-Y', strtotime($item->created_at)) : '—');
+            $sheet->setCellValue('C' . $row, $selesai ? date('d-m-Y', $selesai) : '—');
+            $sheet->setCellValue('D' . $row, $item->nama_pelanggan);
+            $sheet->setCellValue('E' . $row, $item->no_hp);
+            $sheet->setCellValue('F' . $row, $item->nama_unit);
+            $sheet->setCellValue('G' . $row, max(0, (int) ($item->durasi_hari ?? 0)));
+            $sheet->setCellValue('H' . $row, $garansiHari);
+            $sheet->setCellValue('I' . $row, $garansiBerakhir);
+            $row++;
+        }
+
+        $sheet->getStyle('A1:I' . max(1, $row - 1))
+            ->getBorders()
+            ->getAllBorders()
+            ->setBorderStyle(Border::BORDER_THIN);
+
+        foreach (range('A', 'I') as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        $sheet->freezePane('A2');
+
+        $filename = 'Arsip_Service_Diambil_' . date('Ymd_His') . '.xlsx';
+
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header("Content-Disposition: attachment;filename=\"$filename\"");
+        header('Cache-Control: max-age=0');
+
+        $writer = new Xlsx($spreadsheet);
+        $writer->save('php://output');
+        exit;
     }
 
     /**
