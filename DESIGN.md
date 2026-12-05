@@ -283,16 +283,11 @@
 - **Type & color:** DejaVu Sans Condensed; nominal `tabular-nums`; navy `#0f2a43`, label `#5b6672`, hairline `#cfd8e3`/`#e3e8ee`. Tanpa gradien, kartu, atau isian latar dekoratif.
 - **Rules:** seluruh angka uang dari baris `tutup_kasir`, bukan dihitung ulang; struktur tabel mPDF (tanpa flex/grid); warna verdict memakai inline style karena descendant selector di dalam tabel bersarang tidak diterapkan mPDF. Penanda tangan "Mengetahui" adalah SPV area unit dari `spv_units` (akun aktif), bukan Manager global; unit tanpa SPV mencetak garis kosong berlabel SPV.
 
-### Service Archive — Sudah Diambil (`.sd-*`)
-- **Purpose:** Read-only handover archive for `/sudah_diambil`; all rules live in `app/Views/riwayat/_sudah_diambil_theme.php`, scoped under `.sudah-diambil`.
-- **Header (`.sd-head`):** title + one-line purpose, breadcrumb, and a quiet `Arsip · hanya baca` chip; no hero metric.
-- **Command bar (`.sd-command`):** pickup-date range (with live `d MMM yyyy` readout because native date inputs follow the browser locale), quick presets, search, unit, rows-per-page, Reset, Export, and a hint that filtering uses the pickup date.
-- **Ledger (`.sd-ledger`):** header with active period and live service count; six columns — No. Service, Pelanggan, Unit, Serah terima, Garansi, Aksi. Headers `0.6875rem`/600 uppercase muted; rows use `tabular-nums` and hairline separators.
-- **Handover rail (`.sd-timeline`):** two-stop rail (`Masuk` → `Diambil`) replacing the two date columns; the duration pill sits on its own row beneath both dates so it never overlaps them.
-- **Warranty (`.sd-warranty`):** `is-active` uses `--bs-success-bg-subtle` / `--bs-success-text-emphasis`; `is-expired` and `is-none` stay neutral. No danger color on this read-only surface.
-- **Actions (`.sd-action`):** compact outline buttons for Struk (document glyph) and Thermal (printer glyph); labels collapse to icons between `1040px` and `1199px`, and return full-width on card layouts. Admin Root keeps the CSRF-guarded `Kembalikan ke Proses` action from main.
-- **Responsive:** ledger becomes one card per service at `≤1039.98px` (centered, capped at `48rem`, clear of the floating theme control); filter fields stack at `≤767.98px`; date inputs stack at `≤479.98px`.
-- **Rules:** no new palette, fonts, gradients, or colored left borders; 150ms state feedback only, disabled under `prefers-reduced-motion`.
+### Service Archive — Sudah Diambil
+- **Scope:** `app/Views/riwayat/sudah_diambil.php` inherits `app/Views/riwayat/_service_theme.php` (`.ps-*`); there is no standalone theme for this page.
+- **Layout:** the same header/panel/filter/table/footer pattern as `/riwayat_service` and `/proses_service`: breadcrumb + title + count/unit/period chips, panel head with search, `ps-filter` row, `ps-table`, `ps-dt-foot`.
+- **Columns:** Service (no. service + unit), Pelanggan (avatar + name + HP), Diambil (date + time), Lama (`ps-age` repair duration), Garansi (`ps-status`: success active / warn expired / idle none), Aksi (`ps-actions`: Nota, Struk, WhatsApp, plus the Admin Root **Kembalikan** action with CSRF).
+- **Behavior:** filter and export use `tanggal_selesai`; duration is `lama_service_days`; unit scope follows Service rules (HO/SPV/locked); no new palette, fonts, gradients, or colored borders.
 
 ## Responsive Behavior
 - **Mobile (<768px):** Stacked layouts, icon-only navigation, full-width filters.

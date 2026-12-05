@@ -1262,8 +1262,8 @@ class ModelService extends Model
         $allowedColumns = [
             0 => 's.no_service',
             1 => 'p.nama',
-            2 => 'u.NAMA_UNIT',
-            3 => 's.tanggal_selesai',
+            2 => 's.tanggal_selesai',
+            3 => 'lama_service_days',
             4 => 's.garansi_hari'
         ];
 

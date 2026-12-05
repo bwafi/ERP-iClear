@@ -1744,7 +1744,7 @@ class Riwayat_Service extends BaseController
         $start = $request->getPost('start') ?? 0;
         $length = $request->getPost('length') ?? 10;
         $searchValue = $request->getPost('search')['value'] ?? '';
-        $orderColumnIndex = $request->getPost('order')[0]['column'] ?? 3;
+        $orderColumnIndex = $request->getPost('order')[0]['column'] ?? 2;
         $orderDir = $request->getPost('order')[0]['dir'] ?? 'desc';
         
         $startDate = $request->getPost('startDate') ?? '';

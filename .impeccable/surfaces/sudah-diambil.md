@@ -34,6 +34,10 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 
 - None blocking. The design keeps the existing WhatsApp copy and both receipt modes; only the filter semantics (pickup date), duration meaning, export scope, and unit scoping are corrected to match what the page claims to show.
 
+## Realignment — 2026-12-05
+
+User asked the archive to look like `/riwayat_service` and `/proses_service`. Direction changed: this surface now **inherits the shared `Views/riwayat/_service_theme.php` world** (`.ps-page`, `.ps-head`, `.ps-panel`, `.ps-filter`, `.ps-table`, `.ps-status`, `.ps-actions`, `.ps-dt-foot`) and drops the standalone `.sd-*` theme. The earlier thesis (handover ledger) survives as content structure, but no new visual system: the service module's established world wins. Behavior from the first pass stays — pickup-date filter, repair duration, warranty states, scoped export, and the CSRF-guarded Admin Root return action. Form: direct extension of an established surface, code-led, no seed. The standalone `app/Views/riwayat/_sudah_diambil_theme.php` (`.sd-*`) was removed and `DESIGN.md` now records only the shared `.ps-*` rules for this page.
+
 ## Verdict — 2026-12-04
 
 **Status: shipped · direction honored (code-led handover ledger).**
@@ -60,3 +64,11 @@ Review was performed by the harness's fresh `reviewer` subagent as the declared 
 - Dipindah ke `main` sebagai perubahan terpisah (issue #271). Commit `feat(nota-service)` di branch asal dan direktori `backups/` sengaja tidak ikut.
 - Disesuaikan dengan `main` yang lebih baru: fitur **Kembalikan ke Proses** (Admin Root, form CSRF, konfirmasi alasan) tetap ada di tiap baris, dan scope unit memakai aturan Service `main` — HO `0/1/34/42`, SPV `40` lewat `spv_units`, role lain terkunci ke unit sesi dengan sentinel `-1` bila kosong.
 - Daftar unit untuk filter role lintas unit dibatasi ke unit operasional (`is_operational = 1`); filter SPV memakai `ServiceUnitScopeService::spvUnits()` / `resolveSpvFilter()`.
+
+## Verdict — 2026-12-05 (realignment, issue #272)
+
+**Status: shipped · shared service theme honored.**
+
+Finish review compared the render against `/riwayat_service` and `/proses_service` goldens: identical header/panel/filter/table/footer grammar, `.ps-*` classes throughout, standalone `.sd-*` theme deleted, `DESIGN.md` reduced to a short shared-theme note. Verdict **ship**, no material findings. Content differences (`Diambil`, `Lama`, `Garansi` instead of `Keterangan`/status columns) are correct for a read-only archive.
+
+Residual risks resolved in code/browser: the floating theme gear does not intercept any Admin Root return button center at 1440 (`elementFromPoint` hits the button on all visible rows); expired-warranty tooltip now formats the date correctly (`ps-status--warn` renders `Garansi berakhir` / `Berakhir 23 Nov 2026`); `ORDER BY lama_service_days` returns durations descending (`28, 22, 20, 19, 14`). Verification: `php -l`, detector `[]`, `git diff --check`, PHPUnit 8/20 + 2/6 + 11/38 + 13/55, Playwright no overflow at 390–1440. Rasters recaptured after the fix.
