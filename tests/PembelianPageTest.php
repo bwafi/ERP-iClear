@@ -543,6 +543,35 @@ final class PembelianPageTest extends CIUnitTestCase
         $this->assertStringContainsString('Isi sisa', $html);
     }
 
+    public function testModalTambahProdukDisubmitViaAjaxTanpaReload(): void
+    {
+        $html = $this->render();
+
+        // Form modal punya id sendiri supaya submit-nya bisa di-intercept.
+        $this->assertStringContainsString('id="formInputProduk"', $html);
+        $this->assertStringContainsString('formInputProduk.addEventListener(\'submit\'', $html);
+
+        // Submit lewat AJAX (FormData) dan tidak memuat ulang halaman.
+        $this->assertStringContainsString('new FormData(this)', $html);
+        $this->assertStringContainsString('processData: false', $html);
+        $this->assertStringContainsString('contentType: false', $html);
+
+        // Produk baru langsung ditambahkan ke daftar modal Pilih Produk.
+        $this->assertStringContainsString('function tambahKartuProduk(', $html);
+        $this->assertStringContainsString('tambahKartuProduk(response.data)', $html);
+    }
+
+    public function testSuksesTambahProdukMemakaiToastrBukanAlertBrowser(): void
+    {
+        $html = $this->render();
+
+        // Feedback simpan produk memakai notifikasi aplikasi (toastr), bukan
+        // alert() bawaan browser.
+        $this->assertStringNotContainsString("alert('Produk berhasil disimpan", $html);
+        $this->assertStringContainsString('function tampilkanNotifikasi(', $html);
+        $this->assertMatchesRegularExpression("/tampilkanNotifikasi\\(\\s*'success'/", $html);
+    }
+
     public function testValidasiPembayaranMemakaiPesanInline(): void
     {
         $html = $this->render();

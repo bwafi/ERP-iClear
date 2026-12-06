@@ -887,6 +887,33 @@ class Pembelian extends BaseController
         );
 
         $result = $this->BarangModel->insert_Barang($data);
+
+        // Modal Tambah Produk Baru di /pembelian memakai AJAX supaya produk
+        // yang sudah dipilih di nota tidak hilang karena redirect penuh.
+        if ($this->request->isAJAX()) {
+            if (! $result) {
+                return $this->response->setStatusCode(500)->setJSON([
+                    'success' => false,
+                    'message' => 'Gagal menyimpan produk.',
+                ]);
+            }
+
+            return $this->response->setJSON([
+                'success' => true,
+                'data' => [
+                    'id'         => (int) $result,
+                    'kode'       => $kode_barang,
+                    'nama'       => $nama_barang,
+                    'harga'      => (int) $harga,
+                    'harga_beli' => (int) $harga_beli,
+                    'kategori'   => (string) $kategori,
+                    'imei'       => (string) $this->request->getPost('imei'),
+                    'internal'   => (string) $this->request->getPost('size'),
+                    'warna'      => (string) $this->request->getPost('warna'),
+                ],
+            ]);
+        }
+
         if ($result) {
             session()->setFlashdata('sukses', 'Data Berhasil Disimpan');
             return redirect()->to(base_url('/pembelian'));

@@ -494,7 +494,8 @@
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
-                <form action="<?= base_url('insert_produk') ?>" enctype="multipart/form-data" method="post">
+                <form action="<?= base_url('insert_produk') ?>" enctype="multipart/form-data" method="post"
+                    id="formInputProduk">
                     <div class="modal-body">
                         <div class="pb-grid pb-grid--2">
                             <div class="pb-field pb-field--span2">
@@ -1635,6 +1636,153 @@
                 this.value = numeric ? Number(numeric).toLocaleString('id-ID') : '';
             });
         });
+
+        function escapeHtml(value) {
+            return String(value === null || value === undefined ? '' : value).replace(/[&<>"']/g, function (c) {
+                return {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#39;'
+                }[c];
+            });
+        }
+
+        /**
+         * Feedback simpan produk memakai toastr yang sudah dipakai flash
+         * message aplikasi, bukan alert() bawaan browser.
+         */
+        function tampilkanNotifikasi(tipe, judul, pesan) {
+            if (typeof toastr === 'undefined') return;
+
+            toastr[tipe](pesan, judul, {
+                showMethod: 'slideDown',
+                hideMethod: 'slideUp',
+                progressBar: true,
+                timeOut: 3400
+            });
+        }
+
+        /**
+         * Produk yang baru disimpan lewat AJAX langsung masuk daftar modal
+         * Pilih Produk. Halaman tidak di-reload, jadi baris nota yang sudah
+         * dipilih beserta qty, harga, diskon, dan PPN tetap utuh.
+         */
+        function tambahKartuProduk(data) {
+            const list = document.getElementById('pb-produk-list');
+            if (!list || !data) return;
+
+            const id = String(data.id || '');
+            if (id === '' || list.querySelector('.produk-checkbox[data-id="' + id + '"]')) return;
+
+            const nama = escapeHtml(data.nama || '');
+            const kode = escapeHtml(data.kode || '');
+            const harga = parseInt(data.harga, 10) || 0;
+            const hargaBeli = parseInt(data.harga_beli, 10) || 0;
+            const kategori = escapeHtml(data.kategori || '');
+            const imei = escapeHtml(data.imei || '');
+            const internal = escapeHtml(data.internal || '');
+            const warna = escapeHtml(data.warna || '');
+            const search = escapeHtml([
+                data.nama, data.kode, data.kategori, data.imei, data.internal, data.warna
+            ].filter(Boolean).join(' ').toLowerCase());
+
+            const metaItems = [
+                kategori ? '<span class="pb-produk-card__meta-item"><iconify-icon icon="solar:tag-outline" width="13" height="13"></iconify-icon> ' + kategori + '</span>' : '',
+                imei ? '<span class="pb-produk-card__meta-item"><iconify-icon icon="solar:smartphone-outline" width="13" height="13"></iconify-icon> ' + imei + '</span>' : '',
+                internal ? '<span class="pb-produk-card__meta-item"><iconify-icon icon="solar:card-2-outline" width="13" height="13"></iconify-icon> ' + internal + '</span>' : '',
+                warna ? '<span class="pb-produk-card__meta-item"><iconify-icon icon="solar:palette-outline" width="13" height="13"></iconify-icon> ' + warna + '</span>' : ''
+            ].join('');
+
+            const card = document.createElement('label');
+            card.className = 'pb-produk-card';
+            card.setAttribute('data-search', search);
+            card.innerHTML = `
+                <input type="checkbox" class="pb-produk-card__input produk-checkbox"
+                    aria-label="Pilih ${nama}"
+                    data-id="${escapeHtml(id)}" data-kode="${kode}" data-nama="${nama}"
+                    data-harga="${harga}" data-harga_beli="${hargaBeli}"
+                    data-kategori="${kategori}" data-input="${internal}" data-imei="${imei}">
+                <span class="pb-produk-card__box">
+                    <span class="pb-produk-card__tick" aria-hidden="true">
+                        <iconify-icon icon="solar:check-read-bold" width="13" height="13"></iconify-icon>
+                    </span>
+                    <span class="pb-produk-card__main">
+                        <span class="pb-produk-card__name">${nama}</span>
+                        <span class="pb-produk-card__meta">
+                            <span class="pb-produk-card__code">${kode}</span>
+                            ${metaItems}
+                        </span>
+                    </span>
+                    <span class="pb-produk-card__side">
+                        <span class="pb-produk-card__price">Rp ${hargaBeli.toLocaleString('id-ID')}</span>
+                        <span class="pb-produk-card__sub">HPP &middot; jual Rp ${harga.toLocaleString('id-ID')}</span>
+                    </span>
+                </span>
+            `;
+
+            list.insertBefore(card, list.firstChild);
+
+            // Produk baru harus terlihat walau kolom pencarian masih berisi teks.
+            const searchInput = document.getElementById('pb-produk-search');
+            if (searchInput) searchInput.value = '';
+            list.querySelectorAll('.pb-produk-card').forEach(function (item) {
+                item.hidden = false;
+            });
+            const emptyState = document.getElementById('pb-produk-empty');
+            if (emptyState) emptyState.hidden = true;
+        }
+
+        const formInputProduk = document.getElementById('formInputProduk');
+        if (formInputProduk) {
+            formInputProduk.addEventListener('submit', function(e) {
+                e.preventDefault();
+
+                const tombol = this.querySelector('button[type="submit"]');
+                if (tombol) tombol.disabled = true;
+
+                $.ajax({
+                    url: this.action,
+                    method: 'POST',
+                    data: new FormData(this),
+                    processData: false,
+                    contentType: false,
+                    dataType: 'json',
+                    success: function(response) {
+                        if (response.success) {
+                            tambahKartuProduk(response.data);
+                            formInputProduk.reset();
+
+                            const modalEl = document.getElementById('input-produk-modal');
+                            const modal = modalEl ? bootstrap.Modal.getInstance(modalEl) : null;
+                            if (modal) modal.hide();
+
+                            tampilkanNotifikasi(
+                                'success',
+                                'Berhasil!',
+                                'Produk baru berhasil disimpan. Buka Pilih Produk untuk memasukkannya ke nota.'
+                            );
+                        } else {
+                            tampilkanNotifikasi(
+                                'warning',
+                                'Gagal!',
+                                response.message || 'Gagal menyimpan produk.'
+                            );
+                        }
+                    },
+                    error: function(xhr) {
+                        const pesan = xhr.responseJSON && xhr.responseJSON.message
+                            ? xhr.responseJSON.message
+                            : 'Terjadi kesalahan saat menyimpan produk.';
+                        tampilkanNotifikasi('warning', 'Gagal!', pesan);
+                    },
+                    complete: function() {
+                        if (tombol) tombol.disabled = false;
+                    }
+                });
+            });
+        }
 
         kategori.addEventListener('change', function() {
             if (this.value === 'Handphone') {
