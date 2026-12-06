@@ -4,21 +4,25 @@
 $unitAktif = $unit_terpilih;
 $ringkasan = [
     [
+        'key'   => 'total_barang',
         'label' => 'Total Barang',
         'value' => number_format((float) $summary->total_barang, 0, ',', '.'),
         'note'  => 'Baris produk per unit',
     ],
     [
+        'key'   => 'total_unit',
         'label' => 'Total Unit',
         'value' => number_format((float) $summary->total_unit, 0, ',', '.'),
         'note'  => 'Unit dengan stok tercatat',
     ],
     [
+        'key'   => 'total_stok',
         'label' => 'Stok Akhir',
         'value' => number_format((float) $summary->total_stok, 0, ',', '.'),
         'note'  => 'Jumlah unit barang',
     ],
     [
+        'key'   => 'nilai_stok',
         'label' => 'Nilai Stok (HPP)',
         'value' => 'Rp ' . number_format((float) $summary->nilai_stok, 0, ',', '.'),
         'note'  => 'Stok akhir × HPP per unit',
@@ -42,7 +46,7 @@ $ringkasan = [
         <?php foreach ($ringkasan as $item) : ?>
             <div class="ks-stat">
                 <span class="ks-stat__label"><?= esc($item['label']) ?></span>
-                <span class="ks-stat__value"><?= $item['value'] ?></span>
+                <span class="ks-stat__value" data-summary="<?= esc($item['key']) ?>"><?= $item['value'] ?></span>
                 <span class="ks-stat__note"><?= esc($item['note']) ?></span>
             </div>
         <?php endforeach; ?>
@@ -247,6 +251,37 @@ $ringkasan = [
             return 'Rp ' + fmt(n);
         }
 
+        const summaryNumber = new Intl.NumberFormat('id-ID', {
+            maximumFractionDigits: 0
+        });
+
+        function summaryFmt(n) {
+            return summaryNumber.format(Number(n) || 0);
+        }
+
+        function summaryMoney(n) {
+            return 'Rp ' + summaryFmt(n);
+        }
+
+        const summaryFormat = {
+            total_barang: summaryFmt,
+            total_unit: summaryFmt,
+            total_stok: summaryFmt,
+            nilai_stok: summaryMoney
+        };
+
+        function renderSummary(s) {
+            if (!s) {
+                return;
+            }
+            $.each(summaryFormat, function(key, format) {
+                const el = document.querySelector('.ks-stat__value[data-summary="' + key + '"]');
+                if (el && s[key] !== null && s[key] !== undefined) {
+                    el.textContent = format(Number(s[key]));
+                }
+            });
+        }
+
         function detailRow(label, value, cls) {
             return '<div class="ks-detail__row"><dt>' + label + '</dt><dd' +
                 (cls ? ' class="' + cls + '"' : '') + '>' + value + '</dd></div>';
@@ -322,6 +357,10 @@ $ringkasan = [
                     d.status_ppn = $('#ppnFilter').val();
                     d[csrfName] = document.querySelector('input[name="' + csrfName + '"]') ?
                         document.querySelector('input[name="' + csrfName + '"]').value : '';
+                },
+                dataSrc: function(json) {
+                    renderSummary(json.summary);
+                    return json.data;
                 }
             },
             order: [

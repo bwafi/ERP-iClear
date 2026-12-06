@@ -192,6 +192,30 @@ final class KartuStokFilterTest extends CIUnitTestCase
         $this->assertSame(1, (int) $model->countKartuStokDT('', '', '', '2', 'nol'));
     }
 
+    public function testRingkasanMengikutiFilterKategoriPencarianDanStok(): void
+    {
+        $model = new ModelKartuStok();
+
+        $kategori = $model->getSummaryKartuStok([], '', '', '', '2');
+        $this->assertSame(2, (int) $kategori->total_barang);
+        $this->assertSame(2, (int) $kategori->total_unit);
+        $this->assertSame(10.0, (float) $kategori->total_stok);
+        $this->assertSame(300000.0, (float) $kategori->nilai_stok);
+
+        $cari = $model->getSummaryKartuStok([], 'P01');
+        $this->assertSame(1, (int) $cari->total_barang);
+        $this->assertSame(-5.0, (float) $cari->total_stok);
+
+        $minus = $model->getSummaryKartuStok([], '', '', '', '', 'minus');
+        $this->assertSame(1, (int) $minus->total_barang);
+        $this->assertSame(-5.0, (float) $minus->total_stok);
+        $this->assertSame(-500000.0, (float) $minus->nilai_stok);
+
+        $ppn = $model->getSummaryKartuStok([], '', '', 'PPN');
+        $this->assertSame(1, (int) $ppn->total_barang);
+        $this->assertSame(-5.0, (float) $ppn->total_stok);
+    }
+
     public function testExportMemakaiFilterKategoriDanStok(): void
     {
         $model = new ModelKartuStok();

@@ -183,10 +183,17 @@ class ModelKartuStok extends Model
     }
 
     /**
-     * Ringkasan untuk kartu statistik halaman.
+     * Ringkasan untuk kartu statistik halaman, mengikuti filter yang sama
+     * dengan daftar tabel (pencarian, unit, PPN, kategori, kondisi stok).
      */
-    public function getSummaryKartuStok(array $unitIds = [])
-    {
+    public function getSummaryKartuStok(
+        array $unitIds = [],
+        string $search = '',
+        string $unit = '',
+        string $ppn = '',
+        string $kategori = '',
+        string $stok = ''
+    ) {
         $builder = $this->db->table('stok_barang')
             ->select('
                 COUNT(*) AS total_barang,
@@ -201,9 +208,7 @@ class ModelKartuStok extends Model
             ->where('barang.deleted', '0')
             ->where('kategori.delete', '0');
 
-        if ($unitIds !== []) {
-            $builder->whereIn('stok_barang.id_unit', $unitIds);
-        }
+        $this->applyKartuStokFilters($builder, $search, $unit, $ppn, $kategori, $stok, $unitIds);
 
         return $builder->get()->getRow();
     }

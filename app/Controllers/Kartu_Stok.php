@@ -51,7 +51,9 @@ class Kartu_Stok extends BaseController
         $akun =   $this->AuthModel->getById(session('ID_AKUN'));
         $scope = $this->kartuScope();
         $unitIds = $scope['ids'];
-        $unitTerpilih = $this->resolveScopeUnitIds($this->request->getGet('unit'));
+        $unitTerpilihIds = $this->resolveScopeUnitIds($this->request->getGet('unit'));
+        $unitAktif = (int) ($unitTerpilihIds[0] ?? 0);
+        $summaryUnitIds = $unitAktif > 0 ? [$unitAktif] : $unitTerpilihIds;
 
         $units = $scope['lintas']
             ? $this->UnitModel->orderBy('idunit', 'ASC')->findAll()
@@ -59,11 +61,11 @@ class Kartu_Stok extends BaseController
 
         $data =  array(
             'akun' => $akun,
-            'summary' => $this->KartuStokModel->getSummaryKartuStok($scope['lintas'] ? [] : $unitIds),
+            'summary' => $this->KartuStokModel->getSummaryKartuStok($summaryUnitIds),
             'body'  => 'stok/kartu_stok',
             'unit' => $units,
             'semua_unit' => $scope['lintas'],
-            'unit_terpilih' => $unitTerpilih[0] ?? '',
+            'unit_terpilih' => $unitAktif ?: '',
             'kategori' => $this->KategoriModel->getKategori(),
             'can_manage_produk_unit' => self::bolehKelolaProdukUnit((int) session('ID_JABATAN')),
         );
@@ -364,6 +366,7 @@ class Kartu_Stok extends BaseController
         }
 
         $unitIds = $this->resolveScopeUnitIds($unit);
+        $summary = $this->KartuStokModel->getSummaryKartuStok($unitIds, $search, '', $ppn, $kategori, $stok);
         $totalRecords = $this->KartuStokModel->countKartuStokAll($this->isLintasUnit() ? [] : $this->scopeUnitIds());
         $filteredRecords = $this->KartuStokModel->countKartuStokDT($search, '', $ppn, $kategori, $stok, $unitIds);
         $rows = $this->KartuStokModel->getKartuStokDT($length, $start, $search, $orderCol, $orderDir, '', $ppn, $kategori, $stok, $unitIds);
@@ -402,6 +405,12 @@ class Kartu_Stok extends BaseController
             'draw'            => $draw,
             'recordsTotal'    => $totalRecords,
             'recordsFiltered' => $filteredRecords,
+            'summary'         => [
+                'total_barang' => (int) $summary->total_barang,
+                'total_unit'   => (int) $summary->total_unit,
+                'total_stok'   => (float) $summary->total_stok,
+                'nilai_stok'   => (float) $summary->nilai_stok,
+            ],
             'data'            => $data,
         ]);
     }

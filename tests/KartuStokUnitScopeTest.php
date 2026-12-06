@@ -351,6 +351,112 @@ final class KartuStokUnitScopeTest extends CIUnitTestCase
         $this->assertSame(1, (int) $model->getSummaryKartuStok([1])->total_barang);
     }
 
+    public function testDtRingkasanMengikutiUnitTerpilih(): void
+    {
+        $this->withAkun(45, 1, 50);
+
+        $semua = $this->dt('unit=');
+        $this->assertSame(2, (int) $semua['summary']['total_barang']);
+        $this->assertSame(2, (int) $semua['summary']['total_unit']);
+        $this->assertSame(30.0, (float) $semua['summary']['total_stok']);
+        $this->assertSame(3000000.0, (float) $semua['summary']['nilai_stok']);
+
+        $unit2 = $this->dt('unit=2');
+        $this->assertSame(1, (int) $unit2['summary']['total_barang']);
+        $this->assertSame(1, (int) $unit2['summary']['total_unit']);
+        $this->assertSame(20.0, (float) $unit2['summary']['total_stok']);
+        $this->assertSame(2000000.0, (float) $unit2['summary']['nilai_stok']);
+    }
+
+    public function testDtRingkasanTetapDalamScopeCabangDanScopeKosong(): void
+    {
+        $this->withAkun(43, 35, 1);
+        $cabang = $this->dt('unit=2');
+        $this->assertSame(1, (int) $cabang['summary']['total_barang']);
+        $this->assertSame(10.0, (float) $cabang['summary']['total_stok']);
+        $this->assertSame(1000000.0, (float) $cabang['summary']['nilai_stok']);
+
+        $this->withAkun(46, 35, 999);
+        $kosong = $this->dt('unit=2');
+        $this->assertSame(0, (int) $kosong['summary']['total_barang']);
+        $this->assertSame(0.0, (float) $kosong['summary']['total_stok']);
+        $this->assertSame(0.0, (float) $kosong['summary']['nilai_stok']);
+    }
+
+    public function testRenderAwalRingkasanMengikutiQueryUnit(): void
+    {
+        $this->withAkun(45, 1, 50);
+        $html = (string) $this->get('kartu_stok?unit=2')->getBody();
+
+        $this->assertMatchesRegularExpression('/data-summary="total_barang"[^>]*>1</', $html);
+        $this->assertMatchesRegularExpression('/data-summary="total_unit"[^>]*>1</', $html);
+        $this->assertMatchesRegularExpression('/data-summary="total_stok"[^>]*>20</', $html);
+        $this->assertMatchesRegularExpression('/data-summary="nilai_stok"[^>]*>Rp 2\.000\.000</', $html);
+
+        $this->withAkun(43, 35, 1);
+        $cabang = (string) $this->get('kartu_stok?unit=2')->getBody();
+        $this->assertMatchesRegularExpression('/data-summary="total_barang"[^>]*>1</', $cabang);
+        $this->assertMatchesRegularExpression('/data-summary="total_stok"[^>]*>10</', $cabang);
+    }
+
+    public function testRenderAwalRingkasanScopeKosongBukanSemuaUnit(): void
+    {
+        $this->db->table('spv_units')->where('spv_id', 44)->update(['unit_id' => 999]);
+        $this->withAkun(44, 40, 1);
+        $html = (string) $this->get('kartu_stok?unit=2')->getBody();
+
+        $this->assertMatchesRegularExpression('/data-summary="total_barang"[^>]*>0</', $html);
+        $this->assertMatchesRegularExpression('/data-summary="total_unit"[^>]*>0</', $html);
+        $this->assertMatchesRegularExpression('/data-summary="total_stok"[^>]*>0</', $html);
+        $this->assertMatchesRegularExpression('/data-summary="nilai_stok"[^>]*>Rp 0</', $html);
+    }
+
+    public function testRenderAwalUnitTidakValidCocokDenganDropdown(): void
+    {
+        $this->withAkun(45, 1, 50);
+        foreach (['abc', '999'] as $unit) {
+            $html = (string) $this->get('kartu_stok?unit=' . $unit)->getBody();
+            $this->assertMatchesRegularExpression('/data-summary="total_barang"[^>]*>2</', $html);
+            $this->assertMatchesRegularExpression('/data-summary="total_stok"[^>]*>30</', $html);
+        }
+
+        $this->withAkun(43, 35, 1);
+        $html = (string) $this->get('kartu_stok?unit=999')->getBody();
+        $this->assertMatchesRegularExpression('/data-summary="total_barang"[^>]*>1</', $html);
+        $this->assertMatchesRegularExpression('/data-summary="total_stok"[^>]*>10</', $html);
+    }
+
+    public function testDtRingkasanSamaDenganBarisTabelSaatFilterDigabung(): void
+    {
+        $this->withAkun(45, 1, 50);
+        $json = $this->dt('unit=2&search=P01&status_ppn=PPN&kategori=1&stok=positif');
+
+        $this->assertSame(1, (int) $json['recordsFiltered']);
+        $this->assertCount(1, $json['data']);
+        $this->assertSame((int) $json['recordsFiltered'], (int) $json['summary']['total_barang']);
+        $this->assertSame(1, (int) $json['summary']['total_unit']);
+        $this->assertSame(20.0, (float) $json['summary']['total_stok']);
+        $this->assertSame(2000000.0, (float) $json['summary']['nilai_stok']);
+    }
+
+    public function testDtPaginationTidakMengubahRingkasan(): void
+    {
+        $this->withAkun(45, 1, 50);
+
+        $pertama = $this->get('kartu_stok/dt?draw=1&start=0&length=1&unit=');
+        $pertama->assertStatus(200);
+        $a = json_decode((string) $pertama->getJSON(), true);
+
+        $kedua = $this->get('kartu_stok/dt?draw=1&start=1&length=1&unit=');
+        $kedua->assertStatus(200);
+        $b = json_decode((string) $kedua->getJSON(), true);
+
+        $this->assertSame($a['summary'], $b['summary']);
+        $this->assertSame(2, (int) $a['summary']['total_barang']);
+        $this->assertCount(1, $a['data']);
+        $this->assertCount(1, $b['data']);
+    }
+
     public function testGuardTulisSebelumValidasiPasangan(): void
     {
         $this->withAkun(43, 35, 1);
