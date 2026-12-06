@@ -19,7 +19,7 @@ final class KartuStokHargaJualTest extends CIUnitTestCase
         'barang', 'stok_barang', 'service', 'service_kerusakan',
         'service_sparepart', 'pelanggan', 'unit', 'akun', 'jabatan',
         'harga_jual_unit', 'hpp_unit', 'hpp_barang', 'kategori',
-        'detail_pembelian', 'pembelian', 'suplier', 'stok_awal',
+        'detail_pembelian', 'pembelian', 'suplier', 'stok_awal', 'spv_units',
     ];
 
     protected $db;
@@ -45,6 +45,16 @@ final class KartuStokHargaJualTest extends CIUnitTestCase
         $this->db->table('stok_barang')->insertBatch([
             ['idbarang' => 1, 'id_unit' => 1, 'kode_barang' => 'P01', 'nama_barang' => 'LCD', 'harga' => 150000, 'aktif_unit' => 1],
             ['idbarang' => 1, 'id_unit' => 2, 'kode_barang' => 'P01', 'nama_barang' => 'LCD', 'harga' => 150000, 'aktif_unit' => 1],
+        ]);
+        $this->db->table('unit')->insertBatch([
+            ['idunit' => 1, 'NAMA_UNIT' => 'Cabang 1'],
+            ['idunit' => 2, 'NAMA_UNIT' => 'Cabang 2'],
+            ['idunit' => 3, 'NAMA_UNIT' => 'Cabang 3'],
+        ]);
+        $this->db->table('akun')->insertBatch([
+            ['ID_AKUN' => 43, 'ID_JABATAN' => 35, 'ID_UNIT' => 1, 'NAMA_AKUN' => 'Kasir 1'],
+            ['ID_AKUN' => 44, 'ID_JABATAN' => 1, 'ID_UNIT' => 1, 'NAMA_AKUN' => 'Admin root'],
+            ['ID_AKUN' => 45, 'ID_JABATAN' => 99, 'ID_UNIT' => 1, 'NAMA_AKUN' => 'Role lain'],
         ]);
     }
 
@@ -91,6 +101,7 @@ final class KartuStokHargaJualTest extends CIUnitTestCase
                 ID_UNIT INT NULL, NAMA_AKUN VARCHAR(100) NULL, ROLES TEXT NULL)');
         $q('CREATE TABLE jabatan (ID_JABATAN INT PRIMARY KEY,
                 NAMA_JABATAN VARCHAR(150) NULL, ROLES_JABATAN TEXT NULL)');
+        $q('CREATE TABLE spv_units (spv_id INT NULL, unit_id INT NULL)');
         $q('CREATE TABLE service (
                 idservice INT PRIMARY KEY AUTO_INCREMENT,
                 pelanggan_id_pelanggan INT NULL, unit_idunit INT NULL,
@@ -109,11 +120,11 @@ final class KartuStokHargaJualTest extends CIUnitTestCase
                 barang_idbarang INT NULL, unit_idunit INT NULL, suplier_id_suplier INT NULL, tanggal DATE NULL)');
     }
 
-    private function postHargaJual(int $jabatan, string $harga, int $idbarang = 1, int $idunit = 1)
+    private function postHargaJual(int $jabatan, string $harga, int $idbarang = 1, int $idunit = 1, int $idAkun = 43)
     {
         $this->withSession([
             'logged_in'  => true,
-            'ID_AKUN'    => 43,
+            'ID_AKUN'    => $idAkun,
             'ID_UNIT'    => 1,
             'ID_JABATAN' => $jabatan,
         ]);
@@ -126,11 +137,11 @@ final class KartuStokHargaJualTest extends CIUnitTestCase
         ]);
     }
 
-    private function postHpp(int $jabatan, string $hpp, int $idbarang = 1, int $idunit = 1)
+    private function postHpp(int $jabatan, string $hpp, int $idbarang = 1, int $idunit = 1, int $idAkun = 43)
     {
         $this->withSession([
             'logged_in'  => true,
-            'ID_AKUN'    => 43,
+            'ID_AKUN'    => $idAkun,
             'ID_UNIT'    => 1,
             'ID_JABATAN' => $jabatan,
         ]);
@@ -185,8 +196,8 @@ final class KartuStokHargaJualTest extends CIUnitTestCase
 
     public function testUnitLainTidakBerubah(): void
     {
-        $this->postHargaJual(35, '175000', 1, 1);
-        $this->postHargaJual(35, '200000', 1, 2);
+        $this->postHargaJual(1, '175000', 1, 1, 44);
+        $this->postHargaJual(1, '200000', 1, 2, 44);
 
         $this->assertSame(175000.0, $this->override(1));
         $this->assertSame(200000.0, $this->override(2));
@@ -194,7 +205,7 @@ final class KartuStokHargaJualTest extends CIUnitTestCase
 
     public function testRoleLainDitolak(): void
     {
-        $res = $this->postHargaJual(99, '175000');
+        $res = $this->postHargaJual(99, '175000', 1, 1, 45);
 
         $res->assertStatus(403);
         $this->assertNull($this->override());
@@ -238,7 +249,7 @@ final class KartuStokHargaJualTest extends CIUnitTestCase
 
     public function testPasanganProdukUnitTidakAda(): void
     {
-        $res = $this->postHargaJual(35, '175000', 1, 99);
+        $res = $this->postHargaJual(1, '175000', 1, 3, 44);
 
         $res->assertStatus(404);
     }

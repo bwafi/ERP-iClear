@@ -1,7 +1,7 @@
 <?= $this->include('stok/_kartu_theme') ?>
 
 <?php
-$unitAktif = session('ID_UNIT');
+$unitAktif = $unit_terpilih;
 $ringkasan = [
     [
         'label' => 'Total Barang',
@@ -60,7 +60,9 @@ $ringkasan = [
             <label class="ks-field" for="unitFilter">
                 <span>Unit</span>
                 <select class="form-select ks-select" id="unitFilter" name="unit">
-                    <option value="">Semua unit</option>
+                    <?php if (!empty($semua_unit)) : ?>
+                        <option value="">Semua unit</option>
+                    <?php endif; ?>
                     <?php foreach ($unit as $row) : ?>
                         <option value="<?= esc($row->idunit) ?>" <?= (string) $row->idunit === (string) $unitAktif ? 'selected' : '' ?>>
                             <?= esc($row->NAMA_UNIT) ?>

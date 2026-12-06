@@ -16,6 +16,7 @@ use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use App\Models\ModelUnit;
+use App\Services\Finance\FinanceScopeService;
 
 class Kartu_Stok extends BaseController
 
@@ -29,6 +30,9 @@ class Kartu_Stok extends BaseController
     protected $HargaJualUnitModel;
     protected $UnitModel;
     protected $KategoriModel;
+
+    /** @var array|null scope akun login, dihitung sekali per request */
+    private $kartuScope = null;
 
     public function __construct()
     {
@@ -45,15 +49,93 @@ class Kartu_Stok extends BaseController
     public function index()
     {
         $akun =   $this->AuthModel->getById(session('ID_AKUN'));
+        $scope = $this->kartuScope();
+        $unitIds = $scope['ids'];
+        $unitTerpilih = $this->resolveScopeUnitIds($this->request->getGet('unit'));
+
+        $units = $scope['lintas']
+            ? $this->UnitModel->orderBy('idunit', 'ASC')->findAll()
+            : ($unitIds !== [] ? $this->UnitModel->whereIn('idunit', $unitIds)->orderBy('idunit', 'ASC')->findAll() : []);
+
         $data =  array(
             'akun' => $akun,
-            'summary' => $this->KartuStokModel->getSummaryKartuStok(),
+            'summary' => $this->KartuStokModel->getSummaryKartuStok($scope['lintas'] ? [] : $unitIds),
             'body'  => 'stok/kartu_stok',
-            'unit' => $this->UnitModel->getUnit(),
+            'unit' => $units,
+            'semua_unit' => $scope['lintas'],
+            'unit_terpilih' => $unitTerpilih[0] ?? '',
             'kategori' => $this->KategoriModel->getKategori(),
             'can_manage_produk_unit' => self::bolehKelolaProdukUnit((int) session('ID_JABATAN')),
         );
         return view('template', $data);
+    }
+
+    /**
+     * Ringkasan scope akun login. FinanceScopeService memberi role 0 (Finance)
+     * untuk akun yang tidak ditemukan; akun yatim sengaja dikunci ke unit sesi
+     * supaya tidak mewarisi akses lintas unit.
+     */
+    private function kartuScope(): array
+    {
+        if ($this->kartuScope === null) {
+            $service = new FinanceScopeService();
+            $info = $service->scopeInfo();
+
+            $lintas = $info['me'] !== null
+                && in_array((int) $info['myRole'], FinanceScopeService::inputRoles(), true);
+
+            if ($info['me'] === null) {
+                $unit = (int) session('ID_UNIT');
+                $ids = $unit > 0 ? [$unit] : [-1];
+            } elseif ($lintas || (int) $info['myRole'] === 40) {
+                $ids = $service->allowedUnitIds();
+            } else {
+                // financeViewRoles sengaja kosong, sehingga FinanceScopeService
+                // mengarahkan semua role non-lintas ke cabang `spv_units`. Untuk
+                // Kartu Stok, mapping itu hanya berlaku untuk SPV (40).
+                $unit = (int) ($info['myUnit'] ?? 0);
+                $ids = $unit > 0 ? [$unit] : [-1];
+            }
+
+            // Sentinel -1 mencegah scope kosong terbaca sebagai "tanpa filter".
+            if ($ids === [] && !$lintas) {
+                $ids = [-1];
+            }
+
+            $this->kartuScope = ['lintas' => $lintas, 'ids' => $ids];
+        }
+
+        return $this->kartuScope;
+    }
+
+    /** @return int[] */
+    protected function scopeUnitIds(): array
+    {
+        return $this->kartuScope()['ids'];
+    }
+
+    protected function isLintasUnit(): bool
+    {
+        return $this->kartuScope()['lintas'];
+    }
+
+    /**
+     * Unit dari request yang sah dipakai apa adanya. Unit kosong/tidak sah
+     * jatuh ke seluruh scope akun (atau tanpa filter untuk role lintas).
+     *
+     * @param mixed $requestUnit
+     * @return int[]
+     */
+    protected function resolveScopeUnitIds($requestUnit): array
+    {
+        $ids = $this->scopeUnitIds();
+        $requested = (int) $requestUnit;
+
+        if ($requested > 0 && in_array($requested, $ids, true)) {
+            return [$requested];
+        }
+
+        return $this->isLintasUnit() ? [] : $ids;
     }
 
     /**
@@ -83,7 +165,15 @@ class Kartu_Stok extends BaseController
 
         $idbarang = (int) $this->request->getPost('idbarang');
         $idunit   = (int) $this->request->getPost('id_unit');
-        $hpp      = (float) $this->rupiah($this->request->getPost('hpp'));
+
+        if (! in_array($idunit, $this->scopeUnitIds(), true)) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'status'  => 'error',
+                'message' => 'Unit di luar scope akun Anda.',
+            ]);
+        }
+
+        $hpp = (float) $this->rupiah($this->request->getPost('hpp'));
 
         if ($idbarang <= 0 || $idunit <= 0 || $hpp <= 0 || $hpp > 9999999999999) {
             return $this->response->setStatusCode(422)->setJSON([
@@ -124,7 +214,15 @@ class Kartu_Stok extends BaseController
 
         $idbarang = (int) $this->request->getPost('idbarang');
         $idunit   = (int) $this->request->getPost('id_unit');
-        $harga    = $this->rupiah($this->request->getPost('harga'));
+
+        if (! in_array($idunit, $this->scopeUnitIds(), true)) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'status'  => 'error',
+                'message' => 'Unit di luar scope akun Anda.',
+            ]);
+        }
+
+        $harga = $this->rupiah($this->request->getPost('harga'));
 
         if ($idbarang <= 0 || $idunit <= 0 || $harga <= 0 || $harga > 9999999999999) {
             return $this->response->setStatusCode(422)->setJSON([
@@ -183,7 +281,15 @@ class Kartu_Stok extends BaseController
 
         $idbarang = (int) $this->request->getPost('idbarang');
         $idunit   = (int) $this->request->getPost('id_unit');
-        $aktif    = (int) $this->request->getPost('aktif') === 1;
+
+        if (! in_array($idunit, $this->scopeUnitIds(), true)) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'status'  => 'error',
+                'message' => 'Unit di luar scope akun Anda.',
+            ]);
+        }
+
+        $aktif = (int) $this->request->getPost('aktif') === 1;
 
         if ($idbarang <= 0 || $idunit <= 0) {
             return $this->response->setStatusCode(422)->setJSON([
@@ -257,9 +363,10 @@ class Kartu_Stok extends BaseController
             $stok = '';
         }
 
-        $totalRecords = $this->KartuStokModel->countKartuStokAll();
-        $filteredRecords = $this->KartuStokModel->countKartuStokDT($search, $unit, $ppn, $kategori, $stok);
-        $rows = $this->KartuStokModel->getKartuStokDT($length, $start, $search, $orderCol, $orderDir, $unit, $ppn, $kategori, $stok);
+        $unitIds = $this->resolveScopeUnitIds($unit);
+        $totalRecords = $this->KartuStokModel->countKartuStokAll($this->isLintasUnit() ? [] : $this->scopeUnitIds());
+        $filteredRecords = $this->KartuStokModel->countKartuStokDT($search, '', $ppn, $kategori, $stok, $unitIds);
+        $rows = $this->KartuStokModel->getKartuStokDT($length, $start, $search, $orderCol, $orderDir, '', $ppn, $kategori, $stok, $unitIds);
 
         $data = [];
         foreach ($rows as $row) {
@@ -325,7 +432,8 @@ class Kartu_Stok extends BaseController
         //     $tanggalAkhir = date('Y-m-d');
         // }
 
-        $stok = $this->KartuStokModel->exportfilter( $unit, $statusPpn, $kategori, $stokAkhir);
+        $unitIds = $this->resolveScopeUnitIds($unit);
+        $stok = $this->KartuStokModel->exportfilter('', $statusPpn, $kategori, $stokAkhir, $unitIds);
         // $stok = $this->KartuStokModel->exportfilter($tanggalAwal, $tanggalAkhir, $unit, $statusPpn);
 
         $spreadsheet = new Spreadsheet();
@@ -392,7 +500,7 @@ class Kartu_Stok extends BaseController
         $sheet->freezePane('A2');
 
         // File name
-        $unitLabel = $unit ?: 'all_unit';
+        $unitLabel = count($unitIds) === 1 ? (string) $unitIds[0] : ($this->isLintasUnit() ? 'all_unit' : 'scope');
         $ppnLabel = $statusPpn ?: 'all_ppn';
         // $tglAwalFormatted = date('Ymd', strtotime($tanggalAwal));
         // $tglAkhirFormatted = date('Ymd', strtotime($tanggalAkhir));

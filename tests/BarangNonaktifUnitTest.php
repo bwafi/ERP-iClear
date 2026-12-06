@@ -37,7 +37,7 @@ final class BarangNonaktifUnitTest extends CIUnitTestCase
     private const TABEL = [
         'unit', 'akun', 'jabatan', 'menu', 'barang', 'kategori',
         'stok_barang', 'barang_unit', 'stok_awal', 'suplier',
-        'service', 'pelanggan', 'harga_jual_unit',
+        'service', 'pelanggan', 'harga_jual_unit', 'spv_units',
     ];
 
     protected function tearDown(): void
@@ -62,6 +62,7 @@ final class BarangNonaktifUnitTest extends CIUnitTestCase
         $q('CREATE TABLE unit (idunit INT PRIMARY KEY, NAMA_UNIT TEXT NULL, LOGO TEXT NULL)');
         $q('CREATE TABLE akun (ID_AKUN INT PRIMARY KEY, ID_UNIT INT NULL, ID_JABATAN INT NULL, NAMA_AKUN TEXT NULL, ROLES TEXT NULL)');
         $q('CREATE TABLE jabatan (ID_JABATAN INT PRIMARY KEY, NAMA_JABATAN TEXT NULL, ROLES_JABATAN TEXT NULL)');
+        $q('CREATE TABLE spv_units (spv_id INT NULL, unit_id INT NULL)');
         $q('CREATE TABLE menu (idmenu INT PRIMARY KEY AUTO_INCREMENT, urutan INT NULL, nama_menu TEXT NULL,
                 roles TEXT NULL, url TEXT NULL, show_menu INT NULL, sub INT NULL, parent INT NULL,
                 utama INT NULL, categories INT NULL, icon TEXT NULL, manualbook TEXT NULL)');

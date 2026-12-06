@@ -87,7 +87,7 @@ class ModelKartuStok extends Model
             ->where('kategori.delete', '0');
     }
 
-    private function applyKartuStokFilters($builder, $search = '', $unit = '', $ppn = '', $kategori = '', $stok = '')
+    private function applyKartuStokFilters($builder, $search = '', $unit = '', $ppn = '', $kategori = '', $stok = '', array $unitIds = [])
     {
         if ($search !== '') {
             $builder->groupStart()
@@ -101,6 +101,10 @@ class ModelKartuStok extends Model
 
         if ($unit !== '') {
             $builder->where('stok_barang.id_unit', $unit);
+        }
+
+        if ($unitIds !== []) {
+            $builder->whereIn('stok_barang.id_unit', $unitIds);
         }
 
         if ($ppn === 'PPN') {
@@ -134,7 +138,7 @@ class ModelKartuStok extends Model
     /**
      * Server-side processing DataTables Kartu Stok.
      */
-    public function getKartuStokDT($limit, $offset, $search = '', $orderCol = 'stok_barang.kode_barang', $orderDir = 'ASC', $unit = '', $ppn = '', $kategori = '', $stok = '')
+    public function getKartuStokDT($limit, $offset, $search = '', $orderCol = 'stok_barang.kode_barang', $orderDir = 'ASC', $unit = '', $ppn = '', $kategori = '', $stok = '', array $unitIds = [])
     {
         $allowedOrder = [
             'stok_barang.kode_barang',
@@ -149,7 +153,7 @@ class ModelKartuStok extends Model
         }
         $orderDir = strtolower($orderDir) === 'desc' ? 'DESC' : 'ASC';
 
-        $builder = $this->applyKartuStokFilters($this->kartuStokBuilder(), $search, $unit, $ppn, $kategori, $stok);
+        $builder = $this->applyKartuStokFilters($this->kartuStokBuilder(), $search, $unit, $ppn, $kategori, $stok, $unitIds);
 
         return $builder->orderBy($orderCol, $orderDir)
             ->limit($limit, $offset)
@@ -160,25 +164,30 @@ class ModelKartuStok extends Model
     /**
      * Total keseluruhan (tanpa filter tambahan, hanya data aktif).
      */
-    public function countKartuStokAll()
+    public function countKartuStokAll(array $unitIds = [])
     {
-        return $this->kartuStokBuilder()->countAllResults(false);
+        $builder = $this->kartuStokBuilder();
+        if ($unitIds !== []) {
+            $builder->whereIn('stok_barang.id_unit', $unitIds);
+        }
+
+        return $builder->countAllResults(false);
     }
 
     /**
      * Total data setelah filter search/unit/ppn/kategori/stok akhir.
      */
-    public function countKartuStokDT($search = '', $unit = '', $ppn = '', $kategori = '', $stok = '')
+    public function countKartuStokDT($search = '', $unit = '', $ppn = '', $kategori = '', $stok = '', array $unitIds = [])
     {
-        return $this->applyKartuStokFilters($this->kartuStokBuilder(), $search, $unit, $ppn, $kategori, $stok)->countAllResults(false);
+        return $this->applyKartuStokFilters($this->kartuStokBuilder(), $search, $unit, $ppn, $kategori, $stok, $unitIds)->countAllResults(false);
     }
 
     /**
      * Ringkasan untuk kartu statistik halaman.
      */
-    public function getSummaryKartuStok()
+    public function getSummaryKartuStok(array $unitIds = [])
     {
-        return $this->db->table('stok_barang')
+        $builder = $this->db->table('stok_barang')
             ->select('
                 COUNT(*) AS total_barang,
                 COUNT(DISTINCT stok_barang.id_unit) AS total_unit,
@@ -190,9 +199,13 @@ class ModelKartuStok extends Model
             ->join('hpp_barang', 'hpp_barang.idbarang = stok_barang.idbarang', 'left')
             ->join('kategori', 'kategori.id = barang.idkategori', 'left')
             ->where('barang.deleted', '0')
-            ->where('kategori.delete', '0')
-            ->get()
-            ->getRow();
+            ->where('kategori.delete', '0');
+
+        if ($unitIds !== []) {
+            $builder->whereIn('stok_barang.id_unit', $unitIds);
+        }
+
+        return $builder->get()->getRow();
     }
 
 
@@ -288,7 +301,7 @@ class ModelKartuStok extends Model
     //     return $builder->get()->getResult();
     // }
 
-    public function exportfilter($namaUnit = null, $statusPpn = null, $kategori = null, $stok = null)
+    public function exportfilter($namaUnit = null, $statusPpn = null, $kategori = null, $stok = null, array $unitIds = [])
 {
     $builder = $this->select('stok_barang.*, barang.imei, barang.status_ppn, kategori.nama_kategori')
         ->join('barang', 'barang.kode_barang = stok_barang.kode_barang', 'left')
@@ -299,6 +312,10 @@ class ModelKartuStok extends Model
     // Filter nama_unit
     if (!empty($namaUnit)) {
         $builder->where('stok_barang.id_unit', $namaUnit);
+    }
+
+    if ($unitIds !== []) {
+        $builder->whereIn('stok_barang.id_unit', $unitIds);
     }
 
     // Filter status_ppn
