@@ -3799,8 +3799,8 @@ public function testAdminCabangHanyaAksesRekeningUnitnya(): void
         $this->assertSame('2026-10-06', $cfg->periodeMulaiDate, 'Periode Finance global');
         $this->assertSame('2026-10-09', $cfg->kasBankCutoffDate, 'Cutoff Kas');
         $this->assertSame('2026-10-10', $cfg->kasBankPeriodeMulaiDate, 'Periode Kas');
-        $this->assertSame('2026-11-01', $cfg->bankCutoffDate, 'Cutoff Bank');
-        $this->assertSame('2026-11-02', $cfg->bankPeriodeMulaiDate, 'Periode Bank');
+        $this->assertSame('2026-12-07', $cfg->bankCutoffDate, 'Cutoff Bank');
+        $this->assertSame('2026-12-08', $cfg->bankPeriodeMulaiDate, 'Periode Bank');
 
         $this->assertSame($cfg->cutoffDate, FinanceScopeService::cutoffDate());
         $this->assertSame($cfg->periodeMulaiDate, FinanceScopeService::periodeMulaiDate());
