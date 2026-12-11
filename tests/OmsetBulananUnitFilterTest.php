@@ -86,23 +86,24 @@ class OmsetBulananUnitFilterTest extends CIUnitTestCase
                 tipe_hp TEXT NULL, created_at TEXT NULL,
                 no_service TEXT NULL, service_by INT NULL,
                 refund_garansi_tanggal TEXT NULL, refund_garansi_jumlah INT NULL DEFAULT 0,
-                refund_garansi_omset INT NULL DEFAULT 0)');
+                refund_garansi_omset INT NULL DEFAULT 0, tanggal_claim_garansi TEXT NULL)');
         $q('CREATE TABLE service_sparepart (
                 idservice_sparepart INTEGER PRIMARY KEY AUTO_INCREMENT,
                 service_idservice INT NULL, barang_idbarang INT NULL,
                 unit_idunit INT NULL, hpp_omset_garansi REAL NULL,
                 jumlah_tambahan_garansi INT NULL, status_retur TEXT NULL,
-                tanggal_hpp_klaim TEXT NULL)');
+                tanggal_hpp_klaim TEXT NULL, hpp_penjualan_garansi INT NULL DEFAULT 0)');
         $q('CREATE TABLE pelanggan (id_pelanggan INT PRIMARY KEY, nama TEXT NULL, kabupaten TEXT NULL, kecamatan TEXT NULL, deleted TEXT NULL)');
 
         // Tabel laporan omset.
         $q('CREATE TABLE penjualan (
                 idpenjualan INTEGER PRIMARY KEY AUTO_INCREMENT, kode_invoice TEXT NULL,
-                tanggal TEXT NULL, unit_idunit INT NULL, id_pelanggan INT NULL)');
+                tanggal TEXT NULL, unit_idunit INT NULL, id_pelanggan INT NULL,
+                service_idservice INT NULL)');
         $q('CREATE TABLE detail_penjualan (
                 iddetail_penjualan INTEGER PRIMARY KEY AUTO_INCREMENT,
                 penjualan_idpenjualan INT NULL, barang_idbarang INT NULL,
-                sub_total REAL NULL, hpp_penjualan REAL NULL)');
+                jumlah INT NULL, sub_total REAL NULL, hpp_penjualan REAL NULL)');
         $q('CREATE TABLE barang (idbarang INT PRIMARY KEY, nama_barang TEXT NULL, idkategori INT NULL, jenis_barang TEXT NULL DEFAULT "produk")');
     }
 
@@ -412,6 +413,82 @@ class OmsetBulananUnitFilterTest extends CIUnitTestCase
             'Rata-rata ' . $hariBerjalan . ' hari berjalan',
             $html,
             'Bulan berjalan harus dibagi jumlah hari yang sudah lewat'
+        );
+    }
+
+    // ── Kartu Operasional: pelanggan masuk & sparepart keluar ─────────────
+
+    public function testInvoiceSparepartServiceTidakDihitungSebagaiPelangganMasuk(): void
+    {
+        $this->db->setPrefix('');
+        $tanggal = date('Y-m-05 10:00:00');
+
+        // Satu pelanggan servis dan memakai sparepart → invoice SRV dibuat dari
+        // service. Invoice itu bukan kunjungan baru, jadi tidak boleh masuk
+        // rincian "X service / Y sales".
+        $this->db->query("INSERT INTO service
+            (idservice, status_service, pelanggan_id_pelanggan, unit_idunit, tanggal_selesai, created_at, no_service, service_by)
+            VALUES (9701, 4, 701, 1, '{$tanggal}', '{$tanggal}', 'SRV-9701', 43)");
+        $this->db->query("INSERT INTO penjualan
+            (idpenjualan, kode_invoice, tanggal, unit_idunit, id_pelanggan, service_idservice)
+            VALUES (9701, 'SRV20261205090000', '{$tanggal}', 1, 701, 9701)");
+
+        $this->sesi(44, 50, 0);
+        $html = $this->halaman('?unit=1&bulan=' . date('m') . '&tahun=' . date('Y'));
+
+        $this->assertStringContainsString(
+            '1 service / 0 sales',
+            $html,
+            'Invoice sparepart service tidak boleh dihitung sebagai sales/pelanggan baru'
+        );
+        $this->assertStringContainsString('>1</h5>', $html, 'Headline tetap satu pelanggan masuk');
+    }
+
+    public function testTotalSparepartKeluarMemakaiJumlahBukanJumlahBaris(): void
+    {
+        $this->db->setPrefix('');
+        $tanggal = date('Y-m-05 10:00:00');
+
+        $this->db->query("INSERT INTO barang (idbarang, nama_barang, idkategori, jenis_barang)
+            VALUES (401, 'Sparepart Uji', 3, 'produk')");
+        $this->db->query("INSERT INTO penjualan
+            (idpenjualan, kode_invoice, tanggal, unit_idunit, id_pelanggan)
+            VALUES (9702, 'INV-SP', '{$tanggal}', 1, NULL)");
+        $this->db->query("INSERT INTO detail_penjualan
+            (penjualan_idpenjualan, barang_idbarang, jumlah, sub_total, hpp_penjualan)
+            VALUES (9702, 401, 3, 900000, 300000)");
+
+        $this->sesi(44, 50, 0);
+        $html = $this->halaman('?unit=1&bulan=' . date('m') . '&tahun=' . date('Y'));
+
+        $this->assertStringContainsString(
+            '3 Unit',
+            $html,
+            'Satu baris dengan jumlah 3 harus dihitung 3 unit, bukan 1 baris'
+        );
+    }
+
+    public function testTotalSparepartKeluarTermasukKlaimGaransi(): void
+    {
+        $this->db->setPrefix('');
+        $tanggal = date('Y-m-06');
+
+        $this->db->query("INSERT INTO barang (idbarang, nama_barang, idkategori, jenis_barang)
+            VALUES (402, 'Sparepart Klaim', 3, 'produk')");
+        $this->db->query("INSERT INTO service
+            (idservice, status_service, unit_idunit, tanggal_selesai, created_at, no_service, service_by, tanggal_claim_garansi)
+            VALUES (9703, 4, 1, '{$tanggal} 10:00:00', '{$tanggal} 09:00:00', 'SRV-9703', 43, '{$tanggal}')");
+        $this->db->query("INSERT INTO service_sparepart
+            (service_idservice, barang_idbarang, unit_idunit, jumlah_tambahan_garansi, hpp_penjualan_garansi, status_retur)
+            VALUES (9703, 402, 1, 2, 50000, 'bisa')");
+
+        $this->sesi(44, 50, 0);
+        $html = $this->halaman('?unit=1&bulan=' . date('m') . '&tahun=' . date('Y'));
+
+        $this->assertStringContainsString(
+            '2 Unit',
+            $html,
+            'Sparepart keluar klaim garansi harus ikut dihitung'
         );
     }
 

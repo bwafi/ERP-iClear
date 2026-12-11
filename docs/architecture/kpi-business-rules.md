@@ -139,8 +139,8 @@ Bobot total kpi-group = 100 (`kpi_weights` posisi 45). Sumber data adalah snapsh
 
 ### Total Pelanggan (CUSTOMER_COUNT) — Teknisi & Kepala Toko
 
-- **Teknisi (36) & Kepala Toko (41) unit selain Probolinggo:** aktual = service yang ditangani sendiri (`service_by`) + pembagian penjualan unit ber-`id_pelanggan`. Penjualan dibagi 2 sebagai bilangan bulat: teknisi `floor`, Kepala Toko `ceil` (sisa 1 ke KT). Tidak ada angka .5.
-- **Kepala Toko Probolinggo (unit 1):** aktual = seluruh pelanggan masuk unit (semua service + penjualan ber-`id_pelanggan`), sama dengan "Total Pelanggan Masuk" di `/omset_bulanan`; target memakai nilai penuh unit.
+- **Teknisi (36) & Kepala Toko (41) unit selain Probolinggo:** aktual = service yang ditangani sendiri (`service_by`) + pembagian penjualan unit ber-`id_pelanggan` dengan `service_idservice IS NULL`. Invoice sparepart yang dibuat dari service tidak dihitung karena memakai `id_pelanggan` yang sama dengan tiket service-nya. Penjualan dibagi 2 sebagai bilangan bulat: teknisi `floor`, Kepala Toko `ceil` (sisa 1 ke KT). Tidak ada angka .5.
+- **Kepala Toko Probolinggo (unit 1):** aktual = seluruh pelanggan masuk unit (semua service + penjualan ber-`id_pelanggan` non-service), sama dengan "Total Pelanggan Masuk" di `/omset_bulanan`; target memakai nilai penuh unit.
 - **Target** teknisi & Kepala Toko unit lain = target pelanggan unit ÷ 2.
 - Sumber: `CustomerCalculator::calculate/salesForUnit/handledByTeknisi`; `KpiCalculationService::customerHandledActual/customerTarget`; test `CustomerCountKepalaTokoUnit1Test`.
 

@@ -58,6 +58,7 @@ class CustomerCalculator implements KpiCalculatorInterface
             ->table('penjualan')
             ->where('unit_idunit', $unitId)
             ->where('id_pelanggan IS NOT NULL AND id_pelanggan <> 0', null, false)
+            ->where('service_idservice IS NULL', null, false)
             ->where('DATE(tanggal) >=', $startDate)
             ->where('DATE(tanggal) <=', $endDate)
             ->countAllResults();

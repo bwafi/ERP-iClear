@@ -112,7 +112,8 @@ final class CustomerCountKepalaTokoUnit1Test extends CIUnitTestCase
                 idpenjualan INT PRIMARY KEY AUTO_INCREMENT,
                 unit_idunit INT NULL,
                 tanggal DATE NULL,
-                id_pelanggan INT NULL)');
+                id_pelanggan INT NULL,
+                service_idservice INT NULL)');
 
         $q('CREATE TABLE kpi_evaluations (
                 id INT PRIMARY KEY AUTO_INCREMENT,
@@ -240,6 +241,23 @@ final class CustomerCountKepalaTokoUnit1Test extends CIUnitTestCase
 
         $this->assertSame(3, $calc->salesForUnit(1, 9, 2026), 'id_pelanggan = 0 tidak dihitung.');
         $this->assertSame(3, $calc->salesForUnit(2, 9, 2026));
+    }
+
+    public function testSalesForUnitTidakMenghitungInvoiceSparepartService(): void
+    {
+        // Invoice sparepart yang dibuat dari service membawa id_pelanggan yang
+        // sama dengan service-nya. Ini bukan kunjungan baru, jadi tidak boleh
+        // menambah realisasi CUSTOMER_COUNT.
+        $this->db->table('penjualan')->insert([
+            'unit_idunit'      => 1,
+            'tanggal'          => '2026-09-14',
+            'id_pelanggan'     => 9501,
+            'service_idservice' => 8801,
+        ]);
+
+        $calc = new CustomerCalculator();
+
+        $this->assertSame(3, $calc->salesForUnit(1, 9, 2026));
     }
 
     public function testCalculateMenghitungTotalPelangganMasukUnit(): void

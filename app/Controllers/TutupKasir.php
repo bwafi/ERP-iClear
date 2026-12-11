@@ -477,12 +477,16 @@ class TutupKasir extends BaseController
             ->getRow()
             ->total ?? 0;
 
+        // Invoice sparepart yang dibuat dari service (service_idservice) memakai
+        // id_pelanggan yang sama dengan tiket service-nya. Ia bukan kunjungan
+        // baru, jadi tidak boleh menambah hitungan pelanggan masuk.
         $countSales = $this->db->table('penjualan')
             ->select('COUNT(DISTINCT idpenjualan) AS total')
             ->where('MONTH(tanggal)', $bulan)
             ->where('YEAR(tanggal)', $tahun)
             ->where('unit_idunit', $unit)
             ->where('id_pelanggan IS NOT NULL AND id_pelanggan <> 0', null, false)
+            ->where('service_idservice IS NULL', null, false)
             ->get()
             ->getRow()
             ->total ?? 0;
@@ -617,8 +621,9 @@ class TutupKasir extends BaseController
         // ==========================
         // SPAREPART KELUAR
         // ==========================
-        $sparepart_keluar = $this->db->table('detail_penjualan dp')
-            ->selectCount('b.nama_barang', 'total')
+        // Hitung UNIT, bukan baris detail: satu baris dengan jumlah 3 = 3 unit.
+        $sparepartPenjualan = $this->db->table('detail_penjualan dp')
+            ->select('COALESCE(SUM(dp.jumlah), 0) AS total')
             ->join('barang b', 'b.idbarang = dp.barang_idbarang')
             ->join('penjualan p', 'p.idpenjualan = dp.penjualan_idpenjualan')
             ->where('MONTH(p.tanggal)', $bulan)
@@ -630,6 +635,28 @@ class TutupKasir extends BaseController
             ->get()
             ->getRow()
             ->total ?? 0;
+
+        // Sparepart klaim garansi tidak lewat invoice. Sumbernya sama dengan
+        // laporan /sparepart_keluar: service_sparepart.jumlah_tambahan_garansi
+        // pada tanggal_claim_garansi.
+        $tabelSparepart = $this->db->prefixTable('service_sparepart');
+        $tabelService   = $this->db->prefixTable('service');
+        $tabelBarang    = $this->db->prefixTable('barang');
+        $sparepartKlaim = $this->db->query(
+            "SELECT COALESCE(SUM(sp.jumlah_tambahan_garansi), 0) AS total
+             FROM {$tabelSparepart} sp
+             JOIN {$tabelService} s ON s.idservice = sp.service_idservice
+             JOIN {$tabelBarang} b ON b.idbarang = sp.barang_idbarang
+             WHERE COALESCE(sp.unit_idunit, s.unit_idunit) = ?
+               AND MONTH(s.tanggal_claim_garansi) = ?
+               AND YEAR(s.tanggal_claim_garansi) = ?
+               AND sp.jumlah_tambahan_garansi > 0
+               AND b.idkategori = 3
+               AND b.jenis_barang = 'produk'",
+            [(int) $unit, (int) $bulan, (int) $tahun]
+        )->getRow()->total ?? 0;
+
+        $sparepart_keluar = (int) $sparepartPenjualan + (int) $sparepartKlaim;
 
         // ==========================
         // OMSET HARI INI
