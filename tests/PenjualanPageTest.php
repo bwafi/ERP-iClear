@@ -248,4 +248,15 @@ final class PenjualanPageTest extends CIUnitTestCase
             $html
         );
     }
+
+    public function testGantiMetodeMemindahkanNominalBukanMenghapus(): void
+    {
+        $html = $this->render();
+
+        $this->assertStringContainsString('// nominalGantiMetode:start', $html);
+        $this->assertStringContainsString('// nominalGantiMetode:end', $html);
+        $this->assertStringContainsString('function nominalGantiMetode(', $html);
+        $this->assertStringContainsString('let metodeSebelumnya', $html);
+        $this->assertStringContainsString('nominalGantiMetode(metodeSebelumnya, metode', $html);
+    }
 }

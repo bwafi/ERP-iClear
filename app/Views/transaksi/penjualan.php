@@ -964,27 +964,70 @@ $bankJson = json_encode(
         }
 
         /* ===== Metode & zona pembayaran ===== */
+        let metodeSebelumnya = '';
+
+        // nominalGantiMetode:start
+        function nominalGantiMetode(metodeLama, metodeBaru, tunai, daftarNominalBank) {
+            const pakaiTunaiLama = metodeLama === 'tunai' || metodeLama === 'tunai_transfer';
+            const pakaiBankLama = metodeLama === 'transfer' || metodeLama === 'tunai_transfer';
+            const pakaiTunaiBaru = metodeBaru === 'tunai' || metodeBaru === 'tunai_transfer';
+            const pakaiBankBaru = metodeBaru === 'transfer' || metodeBaru === 'tunai_transfer';
+
+            const bank = daftarNominalBank.reduce(function(total, nilai) {
+                return total + nilai;
+            }, 0);
+
+            if (metodeLama === '' || metodeLama === metodeBaru) {
+                return { tunai: tunai, bank: bank };
+            }
+
+            if (pakaiTunaiLama && !pakaiTunaiBaru && tunai > 0) {
+                return { tunai: 0, bank: tunai + bank };
+            }
+
+            if (pakaiBankLama && !pakaiBankBaru && bank > 0) {
+                return { tunai: tunai + bank, bank: 0 };
+            }
+
+            return { tunai: tunai, bank: bank };
+        }
+        // nominalGantiMetode:end
+
         function applyMethod() {
             const metode = metodeTerpilih();
             const pakaiTunai = metode === 'tunai' || metode === 'tunai_transfer';
             const pakaiBank = metode === 'transfer' || metode === 'tunai_transfer';
 
+            const tunaiSekarang = unformatRupiah(bayarInput.value);
+            const nominalBank = [];
+            bankContainer.querySelectorAll('.bank-amount').forEach(function(input) {
+                nominalBank.push(unformatRupiah(input.value));
+            });
+            const pindahan = nominalGantiMetode(metodeSebelumnya, metode, tunaiSekarang, nominalBank);
+
             zoneTunai.hidden = !pakaiTunai;
             zoneTransfer.hidden = !pakaiBank;
 
-            if (!pakaiTunai) {
-                bayarInput.value = 'Rp 0';
-            }
+            bayarInput.value = pakaiTunai
+                ? formatToRupiah(pindahan.tunai)
+                : 'Rp 0';
 
             if (!pakaiBank) {
                 bankContainer.querySelectorAll('.bank-row').forEach(function(row) {
                     row.remove();
                 });
                 bankIndex = 0;
-            } else if (banks.length > 0 && bankContainer.querySelectorAll('.bank-row').length === 0) {
-                addBankRow();
+            } else {
+                if (banks.length > 0 && bankContainer.querySelectorAll('.bank-row').length === 0) {
+                    addBankRow();
+                }
+                const bankPertama = bankContainer.querySelector('.bank-amount');
+                if (bankPertama) {
+                    bankPertama.value = formatToRupiah(pindahan.bank);
+                }
             }
 
+            metodeSebelumnya = metode;
             updatePayment();
         }
 
